@@ -1,0 +1,1555 @@
+[
+  {
+    "id": "barbell-bench-press",
+    "name": "Barbell Bench Press",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestUpper",
+      "chestLower",
+      "frontDelt"
+    ],
+    "secondaryMuscles": [
+      "tricep",
+      "sideDelt"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "dumbbell-bench-press",
+    "name": "Dumbbell Bench Press",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestUpper",
+      "chestLower",
+      "frontDelt"
+    ],
+    "secondaryMuscles": [
+      "tricep"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "incline-barbell-press",
+    "name": "Incline Barbell Press",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestUpper",
+      "frontDelt"
+    ],
+    "secondaryMuscles": [
+      "tricep",
+      "chestLower"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "incline-dumbbell-press",
+    "name": "Incline Dumbbell Press",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestUpper",
+      "frontDelt"
+    ],
+    "secondaryMuscles": [
+      "tricep"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "decline-dumbbell-press",
+    "name": "Decline Dumbbell Press",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestLower"
+    ],
+    "secondaryMuscles": [
+      "tricep",
+      "frontDelt"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "machine-chest-press",
+    "name": "Machine Chest Press",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestUpper",
+      "chestLower"
+    ],
+    "secondaryMuscles": [
+      "tricep",
+      "frontDelt"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "cable-crossover-fly",
+    "name": "Cable Crossover / Fly",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestUpper",
+      "chestLower"
+    ],
+    "secondaryMuscles": [
+      "frontDelt"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "machine-chest-fly",
+    "name": "Machine Chest Fly",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestUpper",
+      "chestLower"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "dumbbell-flyes",
+    "name": "Dumbbell Flyes",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestUpper",
+      "chestLower"
+    ],
+    "secondaryMuscles": [
+      "frontDelt"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "standard-push-up",
+    "name": "Standard Push-Up",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestUpper",
+      "chestLower",
+      "frontDelt"
+    ],
+    "secondaryMuscles": [
+      "tricep",
+      "absUpper"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "decline-push-up",
+    "name": "Decline Push-Up",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestUpper"
+    ],
+    "secondaryMuscles": [
+      "tricep",
+      "frontDelt"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "diamond-push-up",
+    "name": "Diamond Push-Up",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "tricep",
+      "chestLower"
+    ],
+    "secondaryMuscles": [
+      "frontDelt"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "archer-push-up",
+    "name": "Archer Push-Up",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestUpper",
+      "chestLower"
+    ],
+    "secondaryMuscles": [
+      "tricep"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "chest-dips",
+    "name": "Chest Dips",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestLower",
+      "tricep"
+    ],
+    "secondaryMuscles": [
+      "frontDelt"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "isometric-chest-squeeze",
+    "name": "Isometric Chest Squeeze",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestUpper",
+      "chestLower"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "time"
+  },
+  {
+    "id": "static-hold-push-up",
+    "name": "Static Hold Push-Up",
+    "muscleGroup": "chest",
+    "primaryMuscles": [
+      "chestUpper",
+      "chestLower"
+    ],
+    "secondaryMuscles": [
+      "tricep",
+      "absUpper"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "barbell-deadlift",
+    "name": "Barbell Deadlift",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "erector",
+      "glute",
+      "hamstring"
+    ],
+    "secondaryMuscles": [
+      "trapUpper",
+      "trapMid",
+      "lat",
+      "quadRectus"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "bent-over-barbell-row",
+    "name": "Bent-Over Barbell Row",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "lat",
+      "rhomboid",
+      "trapMid"
+    ],
+    "secondaryMuscles": [
+      "bicep",
+      "rearDelt",
+      "erector"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "t-bar-row",
+    "name": "T-Bar Row",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "lat",
+      "rhomboid",
+      "trapMid"
+    ],
+    "secondaryMuscles": [
+      "bicep",
+      "rearDelt"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "seal-row-pendlay-row",
+    "name": "Seal Row / Pendlay Row",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "lat",
+      "rhomboid",
+      "trapMid"
+    ],
+    "secondaryMuscles": [
+      "bicep"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "dumbbell-row",
+    "name": "Dumbbell Row",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "lat",
+      "rhomboid"
+    ],
+    "secondaryMuscles": [
+      "bicep",
+      "rearDelt"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "cable-lat-pulldown",
+    "name": "Cable Lat Pulldown",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "lat"
+    ],
+    "secondaryMuscles": [
+      "bicep",
+      "rhomboid",
+      "trapMid"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "seated-cable-row",
+    "name": "Seated Cable Row",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "lat",
+      "rhomboid",
+      "trapMid"
+    ],
+    "secondaryMuscles": [
+      "bicep",
+      "rearDelt"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "machine-row",
+    "name": "Machine Row",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "lat",
+      "rhomboid"
+    ],
+    "secondaryMuscles": [
+      "bicep"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "pull-ups",
+    "name": "Pull-Ups",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "lat",
+      "bicep"
+    ],
+    "secondaryMuscles": [
+      "rhomboid",
+      "rearDelt",
+      "trapMid"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "chin-ups",
+    "name": "Chin-Ups",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "lat",
+      "bicep"
+    ],
+    "secondaryMuscles": [
+      "rhomboid"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "inverted-bodyweight-row",
+    "name": "Inverted Bodyweight Row",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "lat",
+      "rhomboid"
+    ],
+    "secondaryMuscles": [
+      "bicep"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "back-extensions",
+    "name": "Back Extensions",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "erector",
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "superman-hold",
+    "name": "Superman Hold",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "erector",
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring",
+      "trapMid"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "dead-hang",
+    "name": "Dead Hang",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "lat"
+    ],
+    "secondaryMuscles": [
+      "forearm",
+      "bicep"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "flexed-arm-hang",
+    "name": "Flexed-Arm Hang",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "lat",
+      "bicep"
+    ],
+    "secondaryMuscles": [
+      "forearm"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "batwing-hold",
+    "name": "Batwing Hold",
+    "muscleGroup": "back",
+    "primaryMuscles": [
+      "rhomboid",
+      "trapMid"
+    ],
+    "secondaryMuscles": [
+      "rearDelt"
+    ],
+    "tracks": "timeWeight"
+  },
+  {
+    "id": "barbell-high-bar-squat",
+    "name": "Barbell High-Bar Squat",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "quadRectus",
+      "quadVastusLat",
+      "quadVastusMed",
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring",
+      "erector"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "goblet-squat",
+    "name": "Goblet Squat",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "quadRectus",
+      "quadVastusMed",
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring",
+      "absUpper"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "machine-leg-press",
+    "name": "Machine Leg Press",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "quadRectus",
+      "quadVastusLat",
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "reverse-band-box-squat",
+    "name": "Reverse Band Box Squat",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "quadRectus",
+      "quadVastusLat",
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring",
+      "erector"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "bulgarian-split-squat",
+    "name": "Bulgarian Split Squat",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "quadRectus",
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring",
+      "hipFlex"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "walking-lunges",
+    "name": "Walking Lunges",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "quadRectus",
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring",
+      "quadVastusMed"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "machine-leg-extension",
+    "name": "Machine Leg Extension",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "quadRectus",
+      "quadVastusLat",
+      "quadVastusMed"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "romanian-deadlift-rdl",
+    "name": "Romanian Deadlift (RDL)",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "hamstring",
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "erector",
+      "lat"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "barbell-hip-thrust",
+    "name": "Barbell Hip Thrust",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring",
+      "absLower"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "lying-hamstring-curl",
+    "name": "Lying Hamstring Curl",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "hamstring"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "cable-pull-through",
+    "name": "Cable Pull-Through",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "glute",
+      "hamstring"
+    ],
+    "secondaryMuscles": [
+      "erector"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "standing-calf-raise",
+    "name": "Standing Calf Raise",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "calf"
+    ],
+    "secondaryMuscles": [
+      "tibialis"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "seated-calf-raise",
+    "name": "Seated Calf Raise",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "calf"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "pistol-squat",
+    "name": "Pistol Squat",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "quadRectus",
+      "quadVastusMed",
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring",
+      "calf"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "bodyweight-jump-squat",
+    "name": "Bodyweight Jump Squat",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "quadRectus",
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "calf",
+      "hamstring"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "nordic-hamstring-curl",
+    "name": "Nordic Hamstring Curl",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "hamstring"
+    ],
+    "secondaryMuscles": [
+      "glute",
+      "calf"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "single-leg-glute-bridge",
+    "name": "Single-Leg Glute Bridge",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring",
+      "absLower"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "bodyweight-edge-raise",
+    "name": "Bodyweight Edge Raise",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "tibialis"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "wall-sit",
+    "name": "Wall Sit",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "quadRectus",
+      "quadVastusLat",
+      "quadVastusMed"
+    ],
+    "secondaryMuscles": [
+      "glute"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "low-squat-hold",
+    "name": "Low Squat Hold",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "quadRectus",
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "isometric-leg-extension",
+    "name": "Isometric Leg Extension",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "quadRectus"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "timeWeight"
+  },
+  {
+    "id": "glute-bridge-hold",
+    "name": "Glute Bridge Hold",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "static-lunge-hold",
+    "name": "Static Lunge Hold",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "quadRectus",
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "calf-raise-hold",
+    "name": "Calf Raise Hold",
+    "muscleGroup": "legs",
+    "primaryMuscles": [
+      "calf"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "time"
+  },
+  {
+    "id": "barbell-overhead-press",
+    "name": "Barbell Overhead Press",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "frontDelt",
+      "sideDelt"
+    ],
+    "secondaryMuscles": [
+      "tricep",
+      "trapUpper"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "seated-dumbbell-press",
+    "name": "Seated Dumbbell Press",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "frontDelt",
+      "sideDelt"
+    ],
+    "secondaryMuscles": [
+      "tricep"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "z-press",
+    "name": "Z Press",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "frontDelt",
+      "sideDelt"
+    ],
+    "secondaryMuscles": [
+      "tricep",
+      "absUpper"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "arnold-press",
+    "name": "Arnold Press",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "frontDelt",
+      "sideDelt",
+      "rearDelt"
+    ],
+    "secondaryMuscles": [
+      "tricep"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "machine-shoulder-press",
+    "name": "Machine Shoulder Press",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "frontDelt",
+      "sideDelt"
+    ],
+    "secondaryMuscles": [
+      "tricep"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "lateral-raises",
+    "name": "Lateral Raises",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "sideDelt"
+    ],
+    "secondaryMuscles": [
+      "trapUpper"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "cable-lateral-raise",
+    "name": "Cable Lateral Raise",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "sideDelt"
+    ],
+    "secondaryMuscles": [
+      "trapUpper"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "front-raises",
+    "name": "Front Raises",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "frontDelt"
+    ],
+    "secondaryMuscles": [
+      "chestUpper"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "upright-row",
+    "name": "Upright Row",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "sideDelt",
+      "trapUpper"
+    ],
+    "secondaryMuscles": [
+      "frontDelt",
+      "bicep"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "cable-face-pulls",
+    "name": "Cable Face Pulls",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "rearDelt",
+      "trapMid"
+    ],
+    "secondaryMuscles": [
+      "rhomboid"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "reverse-pec-deck",
+    "name": "Reverse Pec Deck",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "rearDelt",
+      "rhomboid"
+    ],
+    "secondaryMuscles": [
+      "trapMid"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "shrugs",
+    "name": "Shrugs",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "trapUpper"
+    ],
+    "secondaryMuscles": [
+      "sideDelt"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "pike-push-up",
+    "name": "Pike Push-Up",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "frontDelt",
+      "sideDelt"
+    ],
+    "secondaryMuscles": [
+      "tricep"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "handstand-push-up",
+    "name": "Handstand Push-Up",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "frontDelt",
+      "sideDelt"
+    ],
+    "secondaryMuscles": [
+      "tricep",
+      "trapUpper"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "lateral-raise-hold",
+    "name": "Lateral Raise Hold",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "sideDelt"
+    ],
+    "secondaryMuscles": [
+      "trapUpper"
+    ],
+    "tracks": "timeWeight"
+  },
+  {
+    "id": "overhead-hold",
+    "name": "Overhead Hold",
+    "muscleGroup": "shoulders",
+    "primaryMuscles": [
+      "frontDelt",
+      "sideDelt",
+      "tricep"
+    ],
+    "secondaryMuscles": [
+      "trapUpper"
+    ],
+    "tracks": "timeWeight"
+  },
+  {
+    "id": "barbell-bicep-curls",
+    "name": "Barbell Bicep Curls",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "bicep"
+    ],
+    "secondaryMuscles": [
+      "forearm"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "dumbbell-alternating-curl",
+    "name": "Dumbbell Alternating Curl",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "bicep"
+    ],
+    "secondaryMuscles": [
+      "forearm"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "cable-bicep-curl",
+    "name": "Cable Bicep Curl",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "bicep"
+    ],
+    "secondaryMuscles": [
+      "forearm"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "hammer-curls",
+    "name": "Hammer Curls",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "bicep",
+      "forearm"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "preacher-curls",
+    "name": "Preacher Curls",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "bicep"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "concentration-curls",
+    "name": "Concentration Curls",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "bicep"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "tricep-pushdown",
+    "name": "Tricep Pushdown",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "tricep"
+    ],
+    "secondaryMuscles": [
+      "forearm"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "cable-triceps-pushdown",
+    "name": "Cable Triceps Pushdown",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "tricep"
+    ],
+    "secondaryMuscles": [
+      "forearm"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "barbell-skullcrushers",
+    "name": "Barbell Skullcrushers",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "tricep"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "close-grip-bench-press",
+    "name": "Close-Grip Bench Press",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "tricep",
+      "chestLower"
+    ],
+    "secondaryMuscles": [
+      "frontDelt"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "cable-tricep-extension",
+    "name": "Cable Tricep Extension",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "tricep"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "tricep-kickbacks",
+    "name": "Tricep Kickbacks",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "tricep"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "dips",
+    "name": "Dips",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "tricep",
+      "chestLower"
+    ],
+    "secondaryMuscles": [
+      "frontDelt"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "bench-dips",
+    "name": "Bench Dips",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "tricep"
+    ],
+    "secondaryMuscles": [
+      "frontDelt"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "bodyweight-pelican-curl",
+    "name": "Bodyweight Pelican Curl",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "bicep"
+    ],
+    "secondaryMuscles": [
+      "forearm"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "tiger-bend-hold",
+    "name": "Tiger Bend Hold",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "tricep",
+      "frontDelt"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "isometric-bicep-curl",
+    "name": "Isometric Bicep Curl",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "bicep"
+    ],
+    "secondaryMuscles": [
+      "forearm"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "triceps-extension-hold",
+    "name": "Triceps Extension Hold",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "tricep"
+    ],
+    "secondaryMuscles": [],
+    "tracks": "timeWeight"
+  },
+  {
+    "id": "fingertip-push-up-hold",
+    "name": "Fingertip Push-Up Hold",
+    "muscleGroup": "arms",
+    "primaryMuscles": [
+      "forearm",
+      "chestUpper"
+    ],
+    "secondaryMuscles": [
+      "tricep"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "weighted-cable-crunch",
+    "name": "Weighted Cable Crunch",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "absUpper",
+      "absLower"
+    ],
+    "secondaryMuscles": [
+      "oblique"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "cable-woodchop",
+    "name": "Cable Woodchop",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "oblique"
+    ],
+    "secondaryMuscles": [
+      "absUpper",
+      "absLower"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "decline-bar-press-sit-up",
+    "name": "Decline Bar Press Sit-Up",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "absUpper",
+      "absLower"
+    ],
+    "secondaryMuscles": [
+      "hipFlex"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "russian-twists",
+    "name": "Russian Twists",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "oblique"
+    ],
+    "secondaryMuscles": [
+      "absUpper"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "hanging-leg-raise",
+    "name": "Hanging Leg Raise",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "absLower",
+      "hipFlex"
+    ],
+    "secondaryMuscles": [
+      "absUpper",
+      "oblique"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "lying-leg-raises",
+    "name": "Lying Leg Raises",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "absLower",
+      "hipFlex"
+    ],
+    "secondaryMuscles": [
+      "absUpper"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "ab-wheel-rollout",
+    "name": "Ab Wheel Rollout",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "absUpper",
+      "absLower"
+    ],
+    "secondaryMuscles": [
+      "oblique",
+      "lat"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "v-ups",
+    "name": "V-Ups",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "absUpper",
+      "absLower",
+      "hipFlex"
+    ],
+    "secondaryMuscles": [
+      "oblique"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "v-sit-cross-jab",
+    "name": "V-Sit Cross Jab",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "oblique",
+      "absUpper"
+    ],
+    "secondaryMuscles": [
+      "hipFlex"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "bicycle-crunches",
+    "name": "Bicycle Crunches",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "oblique",
+      "absUpper",
+      "absLower"
+    ],
+    "secondaryMuscles": [
+      "hipFlex"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "crunches",
+    "name": "Crunches",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "absUpper"
+    ],
+    "secondaryMuscles": [
+      "absLower"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "straight-arm-plank",
+    "name": "Straight Arm Plank",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "absUpper",
+      "absLower"
+    ],
+    "secondaryMuscles": [
+      "oblique",
+      "tricep",
+      "frontDelt"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "forearm-plank",
+    "name": "Forearm Plank",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "absUpper",
+      "absLower"
+    ],
+    "secondaryMuscles": [
+      "oblique",
+      "erector"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "side-plank",
+    "name": "Side Plank",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "oblique"
+    ],
+    "secondaryMuscles": [
+      "absUpper",
+      "sideDelt"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "hollow-body-hold",
+    "name": "Hollow Body Hold",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "absUpper",
+      "absLower",
+      "hipFlex"
+    ],
+    "secondaryMuscles": [
+      "oblique"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "cable-pallof-press",
+    "name": "Cable Pallof Press",
+    "muscleGroup": "core",
+    "primaryMuscles": [
+      "oblique",
+      "absUpper"
+    ],
+    "secondaryMuscles": [
+      "frontDelt"
+    ],
+    "tracks": "timeWeight"
+  },
+  {
+    "id": "burpees",
+    "name": "Burpees",
+    "muscleGroup": "fullBody",
+    "primaryMuscles": [
+      "quadRectus",
+      "chestUpper",
+      "frontDelt"
+    ],
+    "secondaryMuscles": [
+      "tricep",
+      "absUpper",
+      "hamstring"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "box-jumps",
+    "name": "Box Jumps",
+    "muscleGroup": "fullBody",
+    "primaryMuscles": [
+      "quadRectus",
+      "glute",
+      "calf"
+    ],
+    "secondaryMuscles": [
+      "hamstring"
+    ],
+    "tracks": "repsOnly"
+  },
+  {
+    "id": "kettlebell-swings",
+    "name": "Kettlebell Swings",
+    "muscleGroup": "fullBody",
+    "primaryMuscles": [
+      "glute",
+      "hamstring"
+    ],
+    "secondaryMuscles": [
+      "erector",
+      "lat",
+      "frontDelt"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "snatch",
+    "name": "Snatch",
+    "muscleGroup": "fullBody",
+    "primaryMuscles": [
+      "glute",
+      "hamstring",
+      "trapUpper"
+    ],
+    "secondaryMuscles": [
+      "quadRectus",
+      "frontDelt",
+      "erector"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "clean-and-jerk",
+    "name": "Clean and Jerk",
+    "muscleGroup": "fullBody",
+    "primaryMuscles": [
+      "glute",
+      "hamstring",
+      "trapUpper"
+    ],
+    "secondaryMuscles": [
+      "quadRectus",
+      "erector",
+      "frontDelt"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "kettlebell-windmill",
+    "name": "Kettlebell Windmill",
+    "muscleGroup": "fullBody",
+    "primaryMuscles": [
+      "oblique",
+      "glute"
+    ],
+    "secondaryMuscles": [
+      "hamstring",
+      "sideDelt",
+      "lat"
+    ],
+    "tracks": "repsWeight"
+  },
+  {
+    "id": "farmers-walk",
+    "name": "Farmer's Walk",
+    "muscleGroup": "fullBody",
+    "primaryMuscles": [
+      "trapUpper",
+      "forearm"
+    ],
+    "secondaryMuscles": [
+      "quadRectus",
+      "glute",
+      "erector"
+    ],
+    "tracks": "timeWeight"
+  },
+  {
+    "id": "suitcase-carry",
+    "name": "Suitcase Carry",
+    "muscleGroup": "fullBody",
+    "primaryMuscles": [
+      "oblique",
+      "trapUpper",
+      "forearm"
+    ],
+    "secondaryMuscles": [
+      "quadRectus",
+      "glute"
+    ],
+    "tracks": "timeWeight"
+  },
+  {
+    "id": "bottoms-up-kettlebell-walk",
+    "name": "Bottoms-Up Kettlebell Walk",
+    "muscleGroup": "fullBody",
+    "primaryMuscles": [
+      "frontDelt",
+      "forearm"
+    ],
+    "secondaryMuscles": [
+      "trapUpper",
+      "oblique"
+    ],
+    "tracks": "timeWeight"
+  },
+  {
+    "id": "mountain-climbers",
+    "name": "Mountain Climbers",
+    "muscleGroup": "fullBody",
+    "primaryMuscles": [
+      "absUpper",
+      "hipFlex"
+    ],
+    "secondaryMuscles": [
+      "frontDelt",
+      "quadRectus",
+      "tricep"
+    ],
+    "tracks": "time"
+  },
+  {
+    "id": "rowing-machine",
+    "name": "Rowing Machine",
+    "muscleGroup": "fullBody",
+    "primaryMuscles": [
+      "lat",
+      "rhomboid"
+    ],
+    "secondaryMuscles": [
+      "bicep",
+      "erector",
+      "glute",
+      "hamstring"
+    ],
+    "tracks": "time"
+  }
+]
