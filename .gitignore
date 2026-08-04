@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+.vite/
+
+# Test artifacts
+coverage/
+playwright-report/
+test-results/
+
+# Secrets — the Apps Script shared secret and endpoint URL live here, never in git
+.env
+.env.local
+.env.*.local
+
+# Agent / tooling scratch
+.superpowers/
+.claude/settings.local.json
+
+# Xcode (legacy iOS project)
+*.xcuserstate
+xcuserdata/
+DerivedData/
+*.xcworkspace/xcuserdata/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
