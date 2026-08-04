@@ -84,3 +84,83 @@ describe('sessionDurationSeconds', () => {
     expect(sessionDurationSeconds(sets, tracksFor)).toBe(105)
   })
 })
+
+describe('invalid numeric input', () => {
+  it('treats NaN weight as unusable', () => {
+    expect(estimated1RM(s({ weight: NaN, reps: 8 }), 'repsWeight')).toBeNull()
+    expect(setVolumeKg(s({ weight: NaN, reps: 8 }), 'repsWeight')).toBe(0)
+  })
+
+  it('treats NaN reps as unusable', () => {
+    expect(estimated1RM(s({ weight: 80, reps: NaN }), 'repsWeight')).toBeNull()
+    expect(setVolumeKg(s({ weight: 80, reps: NaN }), 'repsWeight')).toBe(0)
+  })
+
+  it('rejects negative weight', () => {
+    expect(estimated1RM(s({ weight: -50, reps: 8 }), 'repsWeight')).toBeNull()
+    expect(setVolumeKg(s({ weight: -50, reps: 8 }), 'repsWeight')).toBe(0)
+  })
+
+  it('rejects negative reps', () => {
+    expect(setVolumeKg(s({ weight: 80, reps: -8 }), 'repsWeight')).toBe(0)
+  })
+
+  it('does not let two negatives cancel into a plausible positive', () => {
+    expect(setVolumeKg(s({ weight: -50, reps: -8 }), 'repsWeight')).toBe(0)
+  })
+
+  it('rejects Infinity', () => {
+    expect(estimated1RM(s({ weight: Infinity, reps: 8 }), 'repsWeight')).toBeNull()
+    expect(setVolumeKg(s({ weight: Infinity, reps: 8 }), 'repsWeight')).toBe(0)
+  })
+
+  it('does not let one bad set poison a session total', () => {
+    const sets = [s({ weight: 80, reps: 8 }), s({ weight: NaN, reps: 8 })]
+    const total = sets.reduce((t, x) => t + setVolumeKg(x, 'repsWeight'), 0)
+    expect(total).toBe(640)
+  })
+})
+
+describe('set kinds that count', () => {
+  it('counts a dropset toward volume and 1RM', () => {
+    expect(setVolumeKg(s({ weight: 80, reps: 8, kind: 'dropset' }), 'repsWeight')).toBe(640)
+    expect(estimated1RM(s({ weight: 80, reps: 8, kind: 'dropset' }), 'repsWeight')).toBeCloseTo(101.333, 3)
+  })
+
+  it('counts a failure set toward volume and 1RM', () => {
+    expect(setVolumeKg(s({ weight: 80, reps: 8, kind: 'failure' }), 'repsWeight')).toBe(640)
+    expect(estimated1RM(s({ weight: 80, reps: 8, kind: 'failure' }), 'repsWeight')).toBeCloseTo(101.333, 3)
+  })
+})
+
+describe('sessionDurationSeconds exclusions', () => {
+  const timed = (): Tracks => 'time'
+
+  it('excludes warm-up holds', () => {
+    expect(sessionDurationSeconds(
+      [s({ durationSeconds: 60 }), s({ durationSeconds: 30, kind: 'warmup' })], timed,
+    )).toBe(60)
+  })
+
+  it('excludes incomplete holds', () => {
+    expect(sessionDurationSeconds(
+      [s({ durationSeconds: 60 }), s({ durationSeconds: 30, completed: false })], timed,
+    )).toBe(60)
+  })
+
+  it('excludes soft-deleted holds', () => {
+    expect(sessionDurationSeconds(
+      [s({ durationSeconds: 60 }), s({ durationSeconds: 30, deleted: true })], timed,
+    )).toBe(60)
+  })
+
+  it('treats a NaN duration as zero rather than poisoning the total', () => {
+    expect(sessionDurationSeconds(
+      [s({ durationSeconds: 60 }), s({ durationSeconds: NaN })], timed,
+    )).toBe(60)
+  })
+
+  it('counts a dropset hold', () => {
+    expect(sessionDurationSeconds([s({ durationSeconds: 45, kind: 'dropset' })], timed)).toBe(45)
+  })
+})
