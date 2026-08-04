@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   addSet, createWorkout, finishWorkout, getActiveWorkout, listSets, updateSet,
 } from '../db/repo'
@@ -8,11 +8,17 @@ export function useActiveWorkout() {
   const [workout, setWorkout] = useState<Workout | null>(null)
   const [sets, setSets] = useState<SetLog[]>([])
   const [isLoading, setLoading] = useState(true)
+  const seq = useRef(0)
 
   const refresh = useCallback(async () => {
+    const mine = ++seq.current
     const w = (await getActiveWorkout()) ?? null
+    const s = w ? await listSets(w.id) : []
+    // A newer refresh started while we were awaiting — discard this result
+    // rather than overwriting fresher state with staler state.
+    if (mine !== seq.current) return
     setWorkout(w)
-    setSets(w ? await listSets(w.id) : [])
+    setSets(s)
     setLoading(false)
   }, [])
 

@@ -4,6 +4,7 @@ import { FitnessDB } from '../src/db/schema'
 import {
   setDb, createWorkout, getActiveWorkout, finishWorkout,
   addSet, updateSet, softDelete, listCompletedWorkouts, listSets,
+  activeWorkoutCount,
 } from '../src/db/repo'
 
 let dbCounter = 0
@@ -103,5 +104,22 @@ describe('repo', () => {
     await finishWorkout(w.id)
     await softDelete('workouts', w.id)
     expect(await listCompletedWorkouts()).toHaveLength(0)
+  })
+
+  it('returns the existing active workout instead of creating a second', async () => {
+    const first = await createWorkout('Push Day')
+    const second = await createWorkout('Leg Day')
+    expect(second.id).toBe(first.id)
+    expect(second.name).toBe('Push Day')
+    const active = await activeWorkoutCount()
+    expect(active).toBe(1)
+  })
+
+  it('allows a new workout once the previous one is finished', async () => {
+    const first = await createWorkout('Push Day')
+    await finishWorkout(first.id)
+    const second = await createWorkout('Leg Day')
+    expect(second.id).not.toBe(first.id)
+    expect(second.name).toBe('Leg Day')
   })
 })

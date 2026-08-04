@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { FitnessDB } from '../src/db/schema'
 import { setDb, createWorkout, addSet, listSets, getActiveWorkout, finishWorkout } from '../src/db/repo'
-import { searchExercises, tracksFor, exerciseById } from '../src/lib/exercises'
+import { searchExercises, tracksFor, exerciseById, ALL_EXERCISES } from '../src/lib/exercises'
 
 let n = 0
 beforeEach(async () => {
@@ -28,6 +28,21 @@ describe('searchExercises', () => {
 
   it('returns nothing for gibberish', () => {
     expect(searchExercises('zzzqqq')).toHaveLength(0)
+  })
+
+  it('does not match when the query is longer than the name', () => {
+    expect(searchExercises('dead hang extra long query').length).toBe(0)
+  })
+
+  it('requires repeated characters to be present that many times', () => {
+    const twoLs = searchExercises('ll')
+    expect(twoLs.every((e) => (e.name.toLowerCase().match(/l/g) ?? []).length >= 2)).toBe(true)
+  })
+
+  it('returns a copy, so callers cannot reorder the master catalog', () => {
+    const a = searchExercises('')
+    a.reverse()
+    expect(searchExercises('')[0]!.id).toBe(ALL_EXERCISES[0]!.id)
   })
 })
 

@@ -16,7 +16,7 @@ export function tracksFor(id: string): Tracks {
 /** Subsequence match so "bnch" finds "Barbell Bench Press". */
 export function searchExercises(query: string): Exercise[] {
   const q = query.trim().toLowerCase()
-  if (!q) return ALL_EXERCISES
+  if (!q) return [...ALL_EXERCISES]
   const matches = (name: string) => {
     const n = name.toLowerCase()
     let i = 0

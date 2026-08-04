@@ -8,7 +8,14 @@ export const newId = () => crypto.randomUUID()
 
 const stamp = () => ({ updatedAt: Date.now(), deleted: false })
 
+/**
+ * Starts a workout. Idempotent: if one is already active, returns it rather
+ * than creating a second. Two `active` rows would make getActiveWorkout()
+ * pick arbitrarily and orphan the other workout's sets.
+ */
 export async function createWorkout(name: string): Promise<Workout> {
+  const existing = await getActiveWorkout()
+  if (existing) return existing
   const w: Workout = {
     id: newId(),
     name,
@@ -79,4 +86,10 @@ export async function listSets(workoutId: string): Promise<SetLog[]> {
 /** Test/debug escape hatch — returns soft-deleted rows too. */
 export async function rawGet(table: 'workouts' | 'sets', id: string) {
   return table === 'workouts' ? db.workouts.get(id) : db.sets.get(id)
+}
+
+/** Test/debug helper: how many workouts are currently `active` and not deleted. */
+export async function activeWorkoutCount(): Promise<number> {
+  const rows = await db.workouts.where('status').equals('active').toArray()
+  return rows.filter((w) => !w.deleted).length
 }
