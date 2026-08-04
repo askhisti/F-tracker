@@ -15,4 +15,5 @@ export const TIME_WEIGHT_OVERRIDES: readonly string[] = [
   'Triceps Extension Hold',
   'Isometric Leg Extension',
   'Cable Pallof Press',
+  'Isometric Bicep Curl',
 ] as const

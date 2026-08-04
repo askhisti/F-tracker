@@ -1146,7 +1146,7 @@
     "secondaryMuscles": [
       "forearm"
     ],
-    "tracks": "time"
+    "tracks": "timeWeight"
   },
   {
     "id": "triceps-extension-hold",
