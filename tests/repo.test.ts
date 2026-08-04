@@ -122,4 +122,22 @@ describe('repo', () => {
     expect(second.id).not.toBe(first.id)
     expect(second.name).toBe('Leg Day')
   })
+
+  it('stays idempotent under concurrent calls, not just sequential ones', async () => {
+    const [a, b] = await Promise.all([createWorkout('Push Day'), createWorkout('Leg Day')])
+    expect(a.id).toBe(b.id)
+    expect(await activeWorkoutCount()).toBe(1)
+  })
+
+  it('does not orphan sets when start is double-tapped', async () => {
+    const [a] = await Promise.all([createWorkout('A'), createWorkout('B')])
+    await addSet({
+      workoutId: a.id, exerciseId: 'barbell-bench-press', exerciseOrder: 0,
+      setIndex: 0, kind: 'working', weight: 80, reps: 8,
+      durationSeconds: null, completed: true, notes: '',
+    })
+    const active = await getActiveWorkout()
+    expect(active).toBeDefined()
+    expect(await listSets(active!.id)).toHaveLength(1)
+  })
 })

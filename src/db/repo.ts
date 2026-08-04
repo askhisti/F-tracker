@@ -9,24 +9,34 @@ export const newId = () => crypto.randomUUID()
 const stamp = () => ({ updatedAt: Date.now(), deleted: false })
 
 /**
- * Starts a workout. Idempotent: if one is already active, returns it rather
- * than creating a second. Two `active` rows would make getActiveWorkout()
- * pick arbitrarily and orphan the other workout's sets.
+ * Starts a workout. Idempotent AND atomic: if one is already active, returns
+ * it rather than creating a second.
+ *
+ * The read and the write must share one transaction. A plain
+ * check-then-act guard passes when calls are awaited in sequence but fails
+ * under a double-tap, where two overlapping calls both observe "nothing
+ * active" before either inserts — leaving two `active` rows, after which
+ * getActiveWorkout() picks arbitrarily and one workout's sets become
+ * invisible to the app while still sitting in the database.
  */
 export async function createWorkout(name: string): Promise<Workout> {
-  const existing = await getActiveWorkout()
-  if (existing) return existing
-  const w: Workout = {
-    id: newId(),
-    name,
-    startedAt: Date.now(),
-    endedAt: null,
-    status: 'active',
-    notes: '',
-    ...stamp(),
-  }
-  await db.workouts.add(w)
-  return w
+  return db.transaction('rw', db.workouts, async () => {
+    const rows = await db.workouts.where('status').equals('active').toArray()
+    const existing = rows.find((w) => !w.deleted)
+    if (existing) return existing
+
+    const w: Workout = {
+      id: newId(),
+      name,
+      startedAt: Date.now(),
+      endedAt: null,
+      status: 'active',
+      notes: '',
+      ...stamp(),
+    }
+    await db.workouts.add(w)
+    return w
+  })
 }
 
 export async function getActiveWorkout(): Promise<Workout | undefined> {
