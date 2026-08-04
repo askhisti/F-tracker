@@ -1,0 +1,107 @@
+import 'fake-indexeddb/auto'
+import { describe, it, expect, beforeEach } from 'vitest'
+import { FitnessDB } from '../src/db/schema'
+import {
+  setDb, createWorkout, getActiveWorkout, finishWorkout,
+  addSet, updateSet, softDelete, listCompletedWorkouts, listSets,
+} from '../src/db/repo'
+
+let dbCounter = 0
+
+beforeEach(async () => {
+  const fresh = new FitnessDB(`test-${dbCounter++}`)
+  setDb(fresh)
+  await fresh.open()
+})
+
+const workingSet = (workoutId: string) => ({
+  workoutId,
+  exerciseId: 'barbell-bench-press',
+  exerciseOrder: 0,
+  setIndex: 0,
+  kind: 'working' as const,
+  weight: 80,
+  reps: 8,
+  durationSeconds: null,
+  completed: true,
+  notes: '',
+})
+
+describe('repo', () => {
+  it('creates a workout with system columns populated', async () => {
+    const w = await createWorkout('Push Day')
+    expect(w.id).toMatch(/^[0-9a-f-]{36}$/)
+    expect(w.updatedAt).toBeGreaterThan(0)
+    expect(w.deleted).toBe(false)
+    expect(w.status).toBe('active')
+    expect(w.endedAt).toBeNull()
+  })
+
+  it('finds the active workout', async () => {
+    const w = await createWorkout('Push Day')
+    expect((await getActiveWorkout())?.id).toBe(w.id)
+  })
+
+  it('returns undefined when no workout is active', async () => {
+    expect(await getActiveWorkout()).toBeUndefined()
+  })
+
+  it('finishing a workout clears it from active and sets endedAt', async () => {
+    const w = await createWorkout('Push Day')
+    await finishWorkout(w.id)
+    expect(await getActiveWorkout()).toBeUndefined()
+    const done = await listCompletedWorkouts()
+    expect(done).toHaveLength(1)
+    expect(done[0]!.endedAt).toBeGreaterThan(0)
+    expect(done[0]!.status).toBe('completed')
+  })
+
+  it('stores and lists sets for a workout', async () => {
+    const w = await createWorkout('Push Day')
+    await addSet(workingSet(w.id))
+    const sets = await listSets(w.id)
+    expect(sets).toHaveLength(1)
+    expect(sets[0]!.weight).toBe(80)
+    expect(sets[0]!.reps).toBe(8)
+  })
+
+  it('stores a time-based set with no reps or weight', async () => {
+    const w = await createWorkout('Core')
+    await addSet({
+      ...workingSet(w.id),
+      exerciseId: 'forearm-plank',
+      weight: null, reps: null, durationSeconds: 60,
+    })
+    const sets = await listSets(w.id)
+    expect(sets[0]!.durationSeconds).toBe(60)
+    expect(sets[0]!.reps).toBeNull()
+    expect(sets[0]!.weight).toBeNull()
+  })
+
+  it('bumps updatedAt on update', async () => {
+    const w = await createWorkout('Push Day')
+    const s = await addSet(workingSet(w.id))
+    const before = s.updatedAt
+    await new Promise((r) => setTimeout(r, 2))
+    await updateSet(s.id, { reps: 10 })
+    const after = (await listSets(w.id))[0]!
+    expect(after.reps).toBe(10)
+    expect(after.updatedAt).toBeGreaterThan(before)
+  })
+
+  it('soft-deletes rather than removing', async () => {
+    const w = await createWorkout('Push Day')
+    const s = await addSet(workingSet(w.id))
+    await softDelete('sets', s.id)
+    expect(await listSets(w.id)).toHaveLength(0)
+    const raw = await (await import('../src/db/repo')).rawGet('sets', s.id)
+    expect(raw?.deleted).toBe(true)
+  })
+
+  it('excludes soft-deleted workouts from the completed list', async () => {
+    const w = await createWorkout('Push Day')
+    await finishWorkout(w.id)
+    await softDelete('workouts', w.id)
+    expect(await listCompletedWorkouts()).toHaveLength(0)
+  })
+})

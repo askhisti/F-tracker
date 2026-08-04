@@ -14,3 +14,39 @@ export interface Exercise {
   secondaryMuscles: string[]
   tracks: Tracks
 }
+
+export interface SystemColumns {
+  id: string
+  updatedAt: number
+  deleted: boolean
+}
+
+export type WorkoutStatus = 'active' | 'completed' | 'abandoned'
+
+export interface Workout extends SystemColumns {
+  name: string
+  startedAt: number
+  endedAt: number | null
+  status: WorkoutStatus
+  notes: string
+}
+
+export type SetKind = 'warmup' | 'working' | 'dropset' | 'failure'
+
+export interface SetLog extends SystemColumns {
+  workoutId: string
+  exerciseId: string
+  exerciseOrder: number
+  setIndex: number
+  kind: SetKind
+  weight: number | null
+  reps: number | null
+  durationSeconds: number | null
+  completed: boolean
+  completedAt: number | null
+  notes: string
+}
+
+export type NewSet = Omit<SetLog, keyof SystemColumns | 'completedAt'> &
+  Partial<Pick<SetLog, 'completedAt'>>
+
