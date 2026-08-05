@@ -15,11 +15,13 @@ describe('searchExercises', () => {
   it('finds by substring', () => {
     const r = searchExercises('bench')
     expect(r.some((e) => e.name === 'Barbell Bench Press')).toBe(true)
+    expect(r.length).toBeLessThan(118)
   })
 
   it('finds by subsequence abbreviation', () => {
     const r = searchExercises('bnch')
     expect(r.some((e) => e.name === 'Barbell Bench Press')).toBe(true)
+    expect(r.length).toBeLessThan(118)
   })
 
   it('returns everything for an empty query', () => {
@@ -36,13 +38,18 @@ describe('searchExercises', () => {
 
   it('requires repeated characters to be present that many times', () => {
     const twoLs = searchExercises('ll')
+    expect(twoLs.length).toBeGreaterThan(0)
     expect(twoLs.every((e) => (e.name.toLowerCase().match(/l/g) ?? []).length >= 2)).toBe(true)
   })
 
   it('returns a copy, so callers cannot reorder the master catalog', () => {
+    const firstIdBefore = ALL_EXERCISES[0]!.id
     const a = searchExercises('')
     a.reverse()
-    expect(searchExercises('')[0]!.id).toBe(ALL_EXERCISES[0]!.id)
+    // Read the master directly: if searchExercises leaked its reference, the
+    // reverse above would have mutated ALL_EXERCISES and this would differ.
+    expect(ALL_EXERCISES[0]!.id).toBe(firstIdBefore)
+    expect(searchExercises('')[0]!.id).toBe(firstIdBefore)
   })
 })
 

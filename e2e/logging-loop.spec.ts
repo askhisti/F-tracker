@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
+  // Playwright gives each test a fresh browser context, so IndexedDB starts
+  // empty — no manual wipe needed. Do NOT add
+  // `indexedDB.deleteDatabase()` here: it returns a request rather than a
+  // promise, so it cannot be awaited and races the navigation.
   await page.goto('/')
-  await page.evaluate(() => indexedDB.deleteDatabase('fitness'))
-  await page.reload()
 })
 
 test('logs a barbell lift and a timed hold, then persists across reload', async ({ page }) => {
@@ -42,6 +44,8 @@ test('logs a barbell lift and a timed hold, then persists across reload', async 
 
   await plank.getByTestId('set-duration').fill('60')
   await plank.getByTestId('complete-set').click()
+  await expect(plank.getByTestId('complete-set')).toBeDisabled()
+  await expect(plank.getByTestId('set-duration')).toHaveValue('60')
 
   await page.getByTestId('finish-workout').click()
   await expect(page.getByTestId('session-item')).toHaveCount(1)
@@ -66,4 +70,23 @@ test('finds an exercise by abbreviation', async ({ page }) => {
   await page.getByTestId('add-exercise').click()
   await page.getByTestId('exercise-search').fill('bnch')
   await expect(page.getByTestId('exercise-option-barbell-bench-press')).toBeVisible()
+})
+
+test('a completed set cannot be edited into an invalid state', async ({ page }) => {
+  await page.getByTestId('start-workout').click()
+  await page.getByTestId('add-exercise').click()
+  await page.getByTestId('exercise-search').fill('bench')
+  await page.getByTestId('exercise-option-barbell-bench-press').click()
+  await expect(page.getByTestId('set-row')).toHaveCount(1)
+
+  const row = page.getByTestId('set-row').first()
+  await row.getByTestId('set-weight').fill('80')
+  await row.getByTestId('set-reps').fill('8')
+  await row.getByTestId('complete-set').click()
+  await expect(row.getByTestId('complete-set')).toBeDisabled()
+
+  // The inputs must be locked, so a completed set can never lose a required field.
+  await expect(row.getByTestId('set-weight')).toBeDisabled()
+  await expect(row.getByTestId('set-reps')).toBeDisabled()
+  await expect(row.getByTestId('set-weight')).toHaveValue('80')
 })

@@ -49,7 +49,7 @@ export function SetRow(p: Props) {
           <span>kg</span>
           <input
             data-testid="set-weight" type="number" inputMode="decimal" step="0.5" min="0"
-            value={weight ?? ''}
+            value={weight ?? ''} disabled={p.completed}
             onChange={(e) => { const v = num(e.target.value); setWeight(v); p.onChange({ weight: v }) }}
           />
         </label>
@@ -60,7 +60,7 @@ export function SetRow(p: Props) {
           <span>reps</span>
           <input
             data-testid="set-reps" type="number" inputMode="numeric" step="1" min="0"
-            value={reps ?? ''}
+            value={reps ?? ''} disabled={p.completed}
             onChange={(e) => { const v = num(e.target.value); setReps(v); p.onChange({ reps: v }) }}
           />
         </label>
@@ -71,7 +71,7 @@ export function SetRow(p: Props) {
           <span>sec</span>
           <input
             data-testid="set-duration" type="number" inputMode="numeric" step="1" min="0"
-            value={durationSeconds ?? ''}
+            value={durationSeconds ?? ''} disabled={p.completed}
             onChange={(e) => { const v = num(e.target.value); setDurationSeconds(v); p.onChange({ durationSeconds: v }) }}
           />
         </label>

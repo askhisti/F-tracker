@@ -13,6 +13,7 @@
   background: var(--bg-sunken); border: 1px solid var(--border);
   border-radius: var(--radius-s); text-align: center;
 }
+.field input:disabled { opacity: 0.6; }
 .check {
   width: 44px; height: 44px; border-radius: var(--radius-s);
   background: var(--bg-sunken); border: 1px solid var(--border);
