@@ -90,9 +90,9 @@ export function WorkoutScreen({ onFinished }: { onFinished: () => void }) {
                   onComplete={() => void completeSet(s.id, {})}
                 />
               ))}
-              <button className={styles.addSet} onClick={() => void addAnotherSet(first)}>
+              <Button testId="add-set" variant="quiet" onClick={() => void addAnotherSet(first)}>
                 + Add set
-              </button>
+              </Button>
             </section>
           )
         })}

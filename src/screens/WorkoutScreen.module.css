@@ -2,11 +2,9 @@
 .header {
   position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center;
   padding: var(--space-4); background: var(--bg); border-bottom: 1px solid var(--border);
-  padding-top: max(var(--space-4), env(safe-area-inset-top));
 }
 .header h1 { font-size: var(--text-l); font-weight: 700; letter-spacing: -0.03em; color: var(--text); }
 .body { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-4); }
 .block { display: flex; flex-direction: column; gap: var(--space-2); }
 .exName { font-size: var(--text-m); color: var(--text); margin-bottom: var(--space-1); }
 .unknown { color: var(--text-dim); font-size: var(--text-s); }
-.addSet { align-self: flex-start; color: var(--text-dim); font-size: var(--text-s); padding: var(--space-2) 0; }

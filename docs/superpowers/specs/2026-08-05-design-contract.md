@@ -34,6 +34,8 @@ Why this is worth the risk: the current UI is one large red slab that communicat
 
 If it reads drab in practice, the fallback is to widen colour to muscle groups. I do not think it will.
 
+A load tint applies only to a weight that could physically sit on a bar — a set's weight, a session's heaviest lift, a personal record. Never to an aggregate, a total, or a count, because the plate scale is meaningless on a sum. Total volume, session counts and similar derived figures render in plain `--text`, exactly like any other number that is not itself a load.
+
 ## 3. Tokens
 
 Extends `src/styles/tokens.css`. **No component may introduce a colour outside this list.**

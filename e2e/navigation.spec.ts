@@ -159,6 +159,29 @@ test("settings' delete flow confirms, cancels, and deletes for real", async ({ p
   await expect(page.getByTestId('session-item')).toHaveCount(0)
 })
 
+test('add set copies the previous row\'s weight and reps forward without completing it', async ({ page }) => {
+  await page.getByTestId('start-workout').click()
+  await page.getByTestId('add-exercise').click()
+  await page.getByTestId('exercise-search').fill('bench')
+  await page.getByTestId('exercise-option-barbell-bench-press').click()
+
+  // Settle to 1 row before indexing with .first() — .count() and similar
+  // reads don't auto-wait.
+  await expect(page.getByTestId('set-row')).toHaveCount(1)
+  const firstRow = page.getByTestId('set-row').first()
+  await firstRow.getByTestId('set-weight').fill('100')
+  await firstRow.getByTestId('set-reps').fill('5')
+
+  // Deliberately do not complete the first set — add-set must copy forward
+  // from the freshest sibling row regardless of completion state.
+  await page.getByTestId('add-set').click()
+
+  await expect(page.getByTestId('set-row')).toHaveCount(2)
+  const secondRow = page.getByTestId('set-row').nth(1)
+  await expect(secondRow.getByTestId('set-weight')).toHaveValue('100')
+  await expect(secondRow.getByTestId('set-reps')).toHaveValue('5')
+})
+
 test('there is no horizontal scroll at 320px on any screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 })
 

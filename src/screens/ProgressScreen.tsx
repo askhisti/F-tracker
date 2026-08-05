@@ -17,9 +17,12 @@ interface Stats {
 
 /**
  * Every figure here is derived from real stored sets — no chart, no
- * invented trend. §2 of the design contract: colour means load, so only
- * the two weight figures carry a load tint; the session count is a plain
- * tabular number.
+ * invented trend. §2 of the design contract: colour means load, and a load
+ * tint only ever applies to a weight that could sit on a bar. "Heaviest
+ * lift" is a real load, so it carries the tint via `WeightDisplay`. Total
+ * volume is a sum across a whole session (or many) — never a bar-loadable
+ * number — so it renders in plain `--text` like the session count, just
+ * with the `kg` unit alongside it.
  */
 export function ProgressScreen() {
   const [stats, setStats] = useState<Stats | null>(null)
@@ -96,7 +99,10 @@ export function ProgressScreen() {
         <Card>
           <div className={styles.cardBody}>
             <p className={styles.label}>Total volume</p>
-            <WeightDisplay kg={stats.totalVolumeKg} size="large" />
+            <p className={styles.volume}>
+              <span className={styles.sessionCount}>{stats.totalVolumeKg}</span>
+              <span className={styles.unit}>kg</span>
+            </p>
           </div>
         </Card>
         <Card>
