@@ -1,0 +1,23 @@
+.row {
+  display: flex; align-items: flex-end; gap: var(--space-3);
+  padding: var(--space-3); background: var(--bg-raised);
+  border: 1px solid var(--border); border-radius: var(--radius-m);
+  transition: background 200ms var(--spring), border-color 200ms var(--spring);
+}
+.done { border-color: var(--success); background: color-mix(in srgb, var(--success) 8%, var(--bg-raised)); }
+.index { color: var(--text-faint); font-size: var(--text-s); min-width: 1.5ch; }
+.field { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; }
+.field span { color: var(--text-dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; }
+.field input {
+  width: 100%; padding: var(--space-2); font-size: var(--text-l);
+  background: var(--bg-sunken); border: 1px solid var(--border);
+  border-radius: var(--radius-s); text-align: center;
+}
+.check {
+  width: 44px; height: 44px; border-radius: var(--radius-s);
+  background: var(--bg-sunken); border: 1px solid var(--border);
+  color: var(--text-dim); font-size: var(--text-l);
+}
+.check:disabled { opacity: 0.5; }
+.checkDone { background: var(--success); color: var(--accent-text); border-color: var(--success); }
+.checkDone:disabled { opacity: 1; }

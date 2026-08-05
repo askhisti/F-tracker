@@ -1,0 +1,92 @@
+import { useState } from 'react'
+import { ExercisePicker } from '../components/ExercisePicker'
+import { SetRow } from '../components/SetRow'
+import { useActiveWorkout } from '../hooks/useActiveWorkout'
+import { exerciseById } from '../lib/exercises'
+import type { SetLog } from '../types'
+import { updateSet } from '../db/repo'
+import styles from './WorkoutScreen.module.css'
+
+export function WorkoutScreen({ onFinished }: { onFinished: () => void }) {
+  const { workout, sets, addExerciseSet, completeSet, finish } = useActiveWorkout()
+  const [picking, setPicking] = useState(false)
+
+  if (!workout) return null
+
+  const orders = [...new Set(sets.map((s) => s.exerciseOrder))].sort((a, b) => a - b)
+  const nextOrder = orders.length ? Math.max(...orders) + 1 : 0
+
+  const pick = async (exerciseId: string) => {
+    setPicking(false)
+    await addExerciseSet({
+      workoutId: workout.id, exerciseId, exerciseOrder: nextOrder, setIndex: 0,
+      kind: 'working', weight: null, reps: null, durationSeconds: null,
+      completed: false, notes: '',
+    })
+  }
+
+  const addAnotherSet = async (s: SetLog) => {
+    const siblings = sets.filter((x) => x.exerciseOrder === s.exerciseOrder)
+    await addExerciseSet({
+      workoutId: workout.id, exerciseId: s.exerciseId,
+      exerciseOrder: s.exerciseOrder, setIndex: siblings.length,
+      kind: 'working', weight: s.weight, reps: s.reps,
+      durationSeconds: s.durationSeconds, completed: false, notes: '',
+    })
+  }
+
+  return (
+    <div className={styles.screen}>
+      <header className={styles.header}>
+        <h1>{workout.name}</h1>
+        <button data-testid="finish-workout" className={styles.finish}
+          onClick={async () => { await finish(); onFinished() }}>
+          Finish
+        </button>
+      </header>
+
+      <div className={styles.body}>
+        {orders.map((order) => {
+          const group = sets.filter((s) => s.exerciseOrder === order)
+          const first = group[0]!
+          const ex = exerciseById(first.exerciseId)
+          if (!ex) {
+            return (
+              <section key={order} className={styles.block}>
+                <h2 className={styles.exName}>Unknown exercise</h2>
+                <p className={styles.unknown}>
+                  This set refers to an exercise that is no longer in the catalog
+                  ({first.exerciseId}). Your data is safe; the set cannot be edited here.
+                </p>
+              </section>
+            )
+          }
+          return (
+            <section key={order} className={styles.block}>
+              <h2 className={styles.exName}>{ex.name}</h2>
+              {group.map((s, i) => (
+                <SetRow
+                  key={s.id} index={i} tracks={ex.tracks}
+                  weight={s.weight} reps={s.reps} durationSeconds={s.durationSeconds}
+                  completed={s.completed}
+                  onChange={(patch) => void updateSet(s.id, patch)}
+                  onComplete={() => void completeSet(s.id, {})}
+                />
+              ))}
+              <button className={styles.addSet} onClick={() => void addAnotherSet(first)}>
+                + Add set
+              </button>
+            </section>
+          )
+        })}
+
+        <button data-testid="add-exercise" className={styles.addExercise}
+          onClick={() => setPicking(true)}>
+          + Add exercise
+        </button>
+      </div>
+
+      {picking && <ExercisePicker onPick={pick} onCancel={() => setPicking(false)} />}
+    </div>
+  )
+}
