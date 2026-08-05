@@ -20,6 +20,7 @@ interface Props {
  * latter falls below AA contrast and must not carry information.
  */
 export function Row({ spine, title, meta, right, onClick }: Props) {
+  const rowClassName = spine ? `${styles.row} ${styles.hasSpine}` : styles.row
   const content = (
     <>
       {spine && <LoadSpine tier={spine.tier} intensity={spine.intensity} />}
@@ -33,11 +34,11 @@ export function Row({ spine, title, meta, right, onClick }: Props) {
 
   if (onClick) {
     return (
-      <button type="button" className={styles.row} onClick={onClick}>
+      <button type="button" className={rowClassName} onClick={onClick}>
         {content}
       </button>
     )
   }
 
-  return <div className={styles.row}>{content}</div>
+  return <div className={rowClassName}>{content}</div>
 }

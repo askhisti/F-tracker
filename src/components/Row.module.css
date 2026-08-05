@@ -1,4 +1,6 @@
 .row {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -6,14 +8,35 @@
   min-height: 44px;
   padding: var(--space-3) var(--space-4);
   background: var(--bg-raised);
-  border: 1px solid var(--border);
+  /* An inset shadow draws the same 1px hairline a `border` would, but
+     without consuming border-box space. A real border would shrink the
+     row's padding box by 2px, and `overflow: hidden` (below, for clipping
+     the load spine to the border radius) clips at the padding edge — so a
+     bordered row would clip the spine 1px short top and bottom. */
+  box-shadow: inset 0 0 0 1px var(--border);
   border-radius: var(--radius-m);
   text-align: left;
-  transition: border-color var(--dur-fast) var(--spring);
+  transition: box-shadow var(--dur-fast) var(--spring);
+}
+
+/* The row clips to its own border radius (for the load spine, see below),
+   which would otherwise clip the shared focus-visible outline drawn 2px
+   outside the border box. Pull it back inside instead of losing it. */
+.row:focus-visible {
+  outline-offset: -2px;
 }
 
 button.row {
   cursor: pointer;
+}
+
+/* The load spine is absolutely positioned (see LoadSpine.module.css) so it
+   can run the row's full height flush to its left edge — a percentage
+   height on a row with no definite height collapses to 0 otherwise. Being
+   absolute, it no longer takes up flex space or the row's gap, so the row
+   reserves that space itself when a spine is present. */
+.hasSpine {
+  padding-left: calc(var(--space-4) + 3px + var(--space-3));
 }
 
 .body {

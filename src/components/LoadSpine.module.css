@@ -1,8 +1,9 @@
 .spine {
   display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
   width: 3px;
-  height: 100%;
-  align-self: stretch;
-  border-radius: var(--radius-s);
   flex-shrink: 0;
 }

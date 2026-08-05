@@ -11,6 +11,9 @@ interface Props {
   type?: 'button' | 'submit'
   testId?: string
   ariaLabel?: string
+  /** Stretches the button to fill its container's width. Content-width by
+   * default — only the screen's single primary action opts in. */
+  fullWidth?: boolean
 }
 
 function variantClass(variant: Variant) {
@@ -28,11 +31,15 @@ function variantClass(variant: Variant) {
  */
 export function Button({
   children, onClick, variant = 'primary', disabled = false, type = 'button', testId, ariaLabel,
+  fullWidth = false,
 }: Props) {
+  const className = fullWidth
+    ? `${styles.button} ${variantClass(variant)} ${styles.fullWidth}`
+    : `${styles.button} ${variantClass(variant)}`
   return (
     <button
       type={type}
-      className={`${styles.button} ${variantClass(variant)}`}
+      className={className}
       onClick={onClick}
       disabled={disabled}
       data-testid={testId}

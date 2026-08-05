@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Button } from '../components/Button'
-import { Card } from '../components/Card'
 import { EmptyState } from '../components/EmptyState'
 import { PageHeader } from '../components/PageHeader'
 import { Row } from '../components/Row'
@@ -108,17 +107,15 @@ export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: () => void }) {
       <PageHeader title="Today" subtitle={subtitle} />
 
       <div className={styles.body}>
-        <Card>
-          {workout ? (
-            <Button testId="start-workout" onClick={onOpenWorkout}>
-              Resume {workout.name}
-            </Button>
-          ) : (
-            <Button testId="start-workout" onClick={() => void handleStart()}>
-              Start workout
-            </Button>
-          )}
-        </Card>
+        {workout ? (
+          <Button testId="start-workout" fullWidth onClick={onOpenWorkout}>
+            Resume {workout.name}
+          </Button>
+        ) : (
+          <Button testId="start-workout" fullWidth onClick={() => void handleStart()}>
+            Start workout
+          </Button>
+        )}
 
         {recent.length === 0 ? (
           <EmptyState message="Nothing logged today." />
