@@ -9,6 +9,8 @@ interface Props {
   variant?: Variant
   disabled?: boolean
   type?: 'button' | 'submit'
+  testId?: string
+  ariaLabel?: string
 }
 
 function variantClass(variant: Variant) {
@@ -24,13 +26,17 @@ function variantClass(variant: Variant) {
  * transparent. Disabled reads via reduced opacity, a not-allowed cursor
  * and the disabled attribute itself, not via colour alone.
  */
-export function Button({ children, onClick, variant = 'primary', disabled = false, type = 'button' }: Props) {
+export function Button({
+  children, onClick, variant = 'primary', disabled = false, type = 'button', testId, ariaLabel,
+}: Props) {
   return (
     <button
       type={type}
       className={`${styles.button} ${variantClass(variant)}`}
       onClick={onClick}
       disabled={disabled}
+      data-testid={testId}
+      aria-label={ariaLabel}
     >
       {children}
     </button>

@@ -1,0 +1,71 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  padding-top: max(var(--space-4), env(safe-area-inset-top));
+}
+
+.readonlyList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.readonlyRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  cursor: default;
+}
+
+.label {
+  color: var(--text-dim);
+  font-size: var(--text-m);
+}
+
+.value {
+  color: var(--text);
+  font-size: var(--text-m);
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  margin-top: var(--space-3);
+}
+
+.syncText {
+  color: var(--text-dim);
+  font-size: var(--text-m);
+}
+
+.dangerLabel {
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.dangerCopy {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.deleteWrap {
+  display: block;
+}
+
+.confirmRow {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.message {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}

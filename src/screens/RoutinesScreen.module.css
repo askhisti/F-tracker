@@ -1,0 +1,16 @@
+.screen {
+  /* root wrapper, minimal styling */
+}
+
+.actionContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.caption {
+  font-size: var(--text-s);
+  color: var(--text-dim);
+  margin: 0;
+}
