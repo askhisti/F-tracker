@@ -1,0 +1,125 @@
+# START HERE
+
+**Last updated:** 2026-08-06
+**State:** `main`, 31 commits, clean tree. **93 unit tests, 13 e2e tests, build clean.**
+**Next action:** execute [`plans/2026-08-06-plan2a-routines.md`](plans/2026-08-06-plan2a-routines.md), Task 1.
+
+This is the single entry point. There are several documents in this folder and two of them are obsolete — read this one first.
+
+---
+
+## 1. What this project is
+
+A personal gym training log for one user (Anup), migrating **off** an unbuildable SwiftUI iOS app **to** a local-first web app that syncs to Google Sheets.
+
+**Why the migration happened:** the Swift app is ~12,300 lines that **has never once been compiled**. The user develops on Windows with no Mac, so every change was a blind static edit. Its own final audit said *"I would click Build with confidence on a Mac"* — a guess, not a build. The blocker was never code complexity; it was the absence of a feedback loop. The web version can be run and tested on Windows on every change.
+
+**Architecture:** static PWA (Vite + React 19 + TypeScript), Dexie/IndexedDB as the source of truth on each device, a small Apps Script Web App bound to a Google Sheet for sync. The Sheet is a readable mirror, not the database.
+
+**Config:** Google account `anupkhisti96@gmail.com` (personal, deliberately not the work account — Workspace admins often block Apps Script). Sheet ID `1qGXvzjWZGvrLI6UnlyX_BUMTZv82HTkLyjxkJXiUxqg`. **No Google access from these sessions** — the connectors are unauthorised, so anything touching the Sheet must be code the user runs.
+
+## 2. Run it
+
+```
+cd "c:\Users\a.khisti\Desktop\Fitness tracker"
+npm run dev              # http://localhost:5173
+npm run dev -- --host    # then open the printed LAN address on a phone
+npm test                 # 93 unit tests (vitest)
+npm run test:e2e         # 13 browser flows (Playwright, chromium installed)
+npm run build            # tsc --noEmit && vite build
+```
+
+## 3. Read in this order
+
+| Document | Status |
+|---|---|
+| **This file** | Current |
+| [`specs/2026-08-04-web-app-migration-design.md`](specs/2026-08-04-web-app-migration-design.md) | Current — the product spec. **§4.3–4.4 are superseded** by the routines spec below. |
+| [`specs/2026-08-05-design-contract.md`](specs/2026-08-05-design-contract.md) | Current and **binding** — the visual system |
+| [`specs/2026-08-06-routines-and-picker-design.md`](specs/2026-08-06-routines-and-picker-design.md) | Current — corrected routines model, and the picker design |
+| [`PLAN1-COMPLETE.md`](PLAN1-COMPLETE.md) | Done — foundation, and its follow-up list |
+| [`PLAN1B-COMPLETE.md`](PLAN1B-COMPLETE.md) | Done — app shell and design, and its follow-up list |
+| [`plans/2026-08-06-plan2a-routines.md`](plans/2026-08-06-plan2a-routines.md) | **Next — start here** |
+| `HANDOFF.md`, `FINAL_REPORT.md` | **OBSOLETE.** Swift-era. They tell you to build on a Mac. Ignore. |
+
+## 4. What works today
+
+Six screens, tab navigation, a full logging loop.
+
+- **Today** — start or resume a workout; the 5 most recent sessions with load spines
+- **Workout** — add exercises, log sets, finish. Set rows adapt to the exercise: a bench press asks kg+reps, a plank asks seconds only, a farmer's walk asks both
+- **Routines** — honest empty state (this is what Plan 2a fills)
+- **History** — month grid with load-coloured dots, session list
+- **Progress** — sessions, total volume, heaviest lift; an empty state below 3 sessions
+- **Settings** — read-only values, plus a working two-step "Delete all data"
+
+118-exercise catalog with muscle data extracted from the Swift source. Everything persists across reload. Works offline. No sync yet.
+
+## 5. The design system, in one paragraph
+
+**"Iron & Chalk". Colour means load and nothing else.** Competition plate colours (25 kg red, 20 kg blue, 15 kg yellow, 10 kg green, 5 kg white) tint every weight by the heaviest plate its load needs, so a 140 kg squat reads red and a 60 kg press reads blue with no legend to learn. Everything else — buttons, tabs, chrome, text — is monochrome chalk on cool iron greys. Two rules learned by building it: **editable numbers are chalk, displayed numbers are tinted** (colouring an input reads as a validation error); and **a load tint applies only to a weight that could sit on a bar**, never to an aggregate or count (total volume was briefly tinted, and since `loadTier(1220)` is 600 kg per side, *any* total was permanently red — colour that never varies is decoration).
+
+The signature element is the **load spine**: a 3 px rule down the left edge of every session row, coloured by its tier, opacity by its volume.
+
+## 6. How work is run here
+
+The user's standing preference, and it has earned its cost repeatedly:
+
+**Program-manager model.** Break work into a written plan. Dispatch one subagent per task with a crisp brief and explicit boundaries. Gate each task on a review. **Verify every agent finding against the actual code before accepting it** — reviewers have been wrong, and so have I.
+
+Use `superpowers:subagent-driven-development`. Keep a ledger at `.superpowers/sdd/<plan-basename>/progress.md` — it is the recovery map if context is lost.
+
+**Parallel work:** five screens were built concurrently in Plan 1b and it worked, but only because each agent was boxed to its own files with **no builds and no commits** (concurrent `vite build` writes and git index locks collide). Integration was a separate single pass.
+
+## 7. Lessons that cost real time — do not relearn these
+
+**Reviews catch code defects. Only measurement catches design defects.** The load spine — the signature element of the entire design — shipped rendering at **zero height** and passed a clean static audit, because its CSS used correct tokens and its logic was right. `height: 100%` on a flex child whose parent has only `min-height` collapses to 0, and setting an explicit height also cancels the `align-self: stretch` that would have saved it. Only `getBoundingClientRect()` exposed it.
+
+**Non-auto-waiting Playwright reads lie.** `.count()`, `.inputValue()`, `.isEnabled()`, `.isDisabled()`, `.textContent()` sample the DOM before React renders. They produced **five or six confident false bug reports** in this project. Always use `expect(locator).toHaveCount()` / `toHaveValue()` / `toBeDisabled()`, and assert a settled count before `.nth()`/`.first()`/`.last()`. Never `waitForTimeout`.
+
+**A green test can hide a live bug.** The first fix for the double-tap-creates-two-workouts bug passed its tests and did not work — the tests awaited the two calls sequentially, which is the case that never happens when you tap a button twice. Only genuinely overlapping calls (`Promise.all`) exposed it. The real fix was a Dexie transaction.
+
+**Per-task audit gates cannot see a surface nobody was assigned.** `ExercisePicker` still spanned a 1900 px monitor after the whole design pass, because no task owned that file and the 320 px responsive test structurally cannot catch it (at 320 px the viewport and the app column are the same width). Before a parallel run, enumerate every visible file and give each an owner.
+
+**Boolean fields cannot be IndexedDB indexes.** `where('deleted')` throws `DataError`. Index `updatedAt` (a number) instead and filter booleans in memory.
+
+**`crypto.randomUUID` is secure-context only.** Undefined over plain HTTP to a LAN address — which is exactly how the app is reached from a phone. It shipped silently dead there; `newId()` now falls back to `crypto.getRandomValues`.
+
+**Guard `tracksFor`.** It throws on an unknown exercise id. Always resolve with `exerciseById` first, or a render blanks the screen.
+
+**Never bypass the engines.** Two screens hand-rolled `weight * reps` instead of `setVolumeKg`, losing its sign and NaN guards and reintroducing a bug class already fixed. All volume goes through `setVolumeKg`; all tinting through `loadTier`/`loadTierVar`/`WeightDisplay`.
+
+## 8. Fix these early in Plan 2
+
+Highest value first. Full lists are in the two `*-COMPLETE.md` files.
+
+1. **`WorkoutScreen`'s sticky header double-counts the safe-area inset.** A regression from Plan 1b's own fix wave: `padding-top: env(safe-area-inset-top)` was centralised onto `.column` while the header's `max(var(--space-4), env(...))` override was deleted, so the two now add instead of being maxed. Invisible at `env()=0`, so desktop measurement missed it; on a notched phone the header has ~16 px of dead space. `index.html` sets `viewport-fit=cover`, so it shows in mobile Safari today. **One line.**
+2. **Three implementations of "heaviest weight"** with three different guard sets, across Today, History and Progress. They agree only by luck. Extract one `sessionStats(sets)` helper. This is exactly how the duplicated volume bug got in.
+3. **`Row` has no `testId` prop**, so `session-item` sits on a wrapper `<li>` and the spine regression test measures that wrapper as a proxy. Add padding to the `<li>` and the test fails with the spine perfectly healthy. Same gap already fixed once for `Button`.
+4. **History's session rows have no testid**, so nothing verifies a logged session actually appears there.
+5. **`createWorkout`'s at-most-one-active guarantee is local only** — nothing reconciles a second active workout arriving from a Sheets pull. Matters in Plan 4.
+6. Editing a completed set is blocked outright (inputs `disabled`) to guarantee a completed set always has its required fields. Plan 2 should allow editing and **un-complete the set when an edit invalidates it** — which needs `useActiveWorkout` to expose `refresh` so the row visibly un-ticks. Ship together with `SetRow`'s local-state-never-resyncs issue.
+
+## 9. Roadmap
+
+- **Plan 2a — Routines** ← next. Port the user's authored 6-day programme, fix the data model, build create/edit/reorder/delete, wire Today to the cycle, add daily actions.
+- **Plan 2b — Exercise picker.** Muscle-group and equipment filters, recents, per-exercise history. Needs `equipment` authored across all 118 entries first.
+- **Plan 2c — The logging loop.** Last-session pre-fill, auto rest timer, PR detection, progression nudge, plate calculator, warm-up generation, supersets, RPE.
+- **Plan 3 — Depth.** Routine building refinements, History month navigation, Progress charts.
+- **Plan 4 — Sync and ship.** Apps Script endpoint, Sheets sync, PWA install, deploy to Cloudflare Pages. See the original spec §7, and its four documented forward risks in `PLAN1-COMPLETE.md`.
+
+## 10. Two open items for the user
+
+- **The Google Sheet is still shared "anyone with the link."** Nothing needs it shared — the Apps Script will run as the owner. Worth setting to Restricted.
+- **No git remote is configured.** A GitHub or Cloudflare account will be needed for Plan 4's hosting anyway; adding it earlier also gives an off-machine backup.
+
+## 11. Known gaps that are deliberate, not bugs
+
+Do not "fix" these without asking:
+
+- **Progress shows no chart below 3 sessions.** A line chart with two points misrepresents what the app knows. An e2e test enforces this.
+- **Routines' "New routine" button is disabled** and explains why. It becomes live in Plan 2a.
+- **Settings' units, bar weight and version are read-only rows**, styled so they do not look like controls, because they are hardcoded defaults.
+- **No exercise illustrations or demo videos.** The user explicitly dropped the Swift app's 125 illustrations and 118 videos. Do not resurrect them.
+- **Apple Health / step counting is gone.** No web equivalent exists.
+- **The rest timer will be foreground-only.** iOS has no locally scheduled notification, and a background alert would need a real push server, which the Apps Script backend cannot be. See the original spec §8.1.

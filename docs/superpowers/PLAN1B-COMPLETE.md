@@ -1,3 +1,5 @@
+> **Entry point:** read [`START-HERE.md`](START-HERE.md) first — it carries current state, the next action, and the lessons worth not relearning.
+
 # Plan 1b Complete — App Shell & Design Pass
 
 **Date:** 2026-08-05
