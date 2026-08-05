@@ -20,5 +20,5 @@
   color: var(--text-dim); font-size: var(--text-l);
 }
 .check:disabled { opacity: 0.5; }
-.checkDone { background: var(--success); color: var(--accent-text); border-color: var(--success); }
+.checkDone { background: var(--success); color: var(--action-text); border-color: var(--success); }
 .checkDone:disabled { opacity: 1; }

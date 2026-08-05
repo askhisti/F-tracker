@@ -1,0 +1,23 @@
+.surround {
+  min-height: 100%;
+  display: flex;
+  justify-content: center;
+  background: var(--bg-sunken);
+}
+
+.column {
+  width: 100%;
+  max-width: var(--col-max);
+  min-height: 100%;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+@media (min-width: 640px) {
+  .column {
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+}

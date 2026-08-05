@@ -1,45 +1,73 @@
 :root {
+  color-scheme: dark light;
+
+  /* structure */
   --space-1: 4px;  --space-2: 8px;  --space-3: 12px;
   --space-4: 16px; --space-5: 24px; --space-6: 32px;
-
   --radius-s: 8px; --radius-m: 12px; --radius-l: 18px;
+  --radius-pill: 999px;
+  --col-max: 480px;
 
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
   --font-numeric: var(--font-ui);
 
-  --text-xs: 0.75rem;  --text-s: 0.875rem; --text-m: 1rem;
-  --text-l: 1.25rem;   --text-xl: 1.75rem; --text-2xl: 2.25rem;
-  --text-3xl: 3rem;
+  --text-xs: 0.6875rem; --text-s: 0.8125rem; --text-m: 0.9375rem;
+  --text-l: 1.125rem;   --text-xl: 1.5rem;   --text-2xl: 2rem;
+  --text-3xl: 2.75rem;  --text-hero: 3.5rem;
 
+  --dur-fast: 200ms; --dur-slow: 320ms;
   --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
-  --dur-fast: 200ms;
 
-  /* dark — the default */
-  --bg: #0a0a0c;
-  --bg-raised: #16161a;
-  --bg-sunken: #050506;
-  --text: #f5f5f7;
-  --text-dim: #9a9aa2;
-  --text-faint: #5c5c66;
-  --accent: #ff453a;
-  --accent-text: #ffffff;
-  --success: #30d158;
-  --danger: #ff453a;
-  --border: #26262c;
+  /* surfaces — cool iron, never neutral black */
+  --bg: #0E1014;
+  --bg-raised: #16191F;
+  --bg-sunken: #090A0D;
+  --border: #22262E;
+  --border-strong: #333944;
+
+  /* type — chalk */
+  --text: #F2F4F7;
+  --text-dim: #98A0AC;
+  --text-faint: #5C6472;
+
+  /* load tiers — competition plate colours. THE ONLY COLOUR IN THE APP. */
+  --load-25: #D42B3E;
+  --load-20: #2C6FD1;
+  --load-15: #E5B833;
+  --load-10: #2FA95C;
+  --load-5:  #E8EAEE;
+  --load-none: #5C6472;
+
+  /* semantic — aliases only, introduces no new colour */
+  --pr: var(--load-25);
+  --success: var(--load-10);
+  --danger: var(--load-25);
+
+  /* action — monochrome, because an action is not a weight */
+  --action-bg: #F2F4F7;
+  --action-text: #0E1014;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #ffffff;
-    --bg-raised: #f5f5f7;
-    --bg-sunken: #ebebef;
-    --text: #0a0a0c;
-    --text-dim: #6b6b73;
-    --text-faint: #a1a1aa;
-    --accent: #d70015;
-    --accent-text: #ffffff;
-    --success: #248a3d;
-    --danger: #d70015;
-    --border: #d8d8de;
+    --bg: #FFFFFF;
+    --bg-raised: #F5F6F8;
+    --bg-sunken: #ECEEF1;
+    --border: #DCE0E6;
+    --border-strong: #B8BFC9;
+
+    --text: #0E1014;
+    --text-dim: #5C6472;
+    --text-faint: #98A0AC;
+
+    --load-25: #B21F30;
+    --load-20: #1F5CAF;
+    --load-15: #B8901F;
+    --load-10: #1E8446;
+    --load-5:  #8A9099;
+    --load-none: #98A0AC;
+
+    --action-bg: #0E1014;
+    --action-text: #F2F4F7;
   }
 }

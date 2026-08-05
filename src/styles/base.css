@@ -3,7 +3,7 @@
 html, body, #root { height: 100%; }
 
 body {
-  background: var(--bg);
+  background: var(--bg-sunken);
   color: var(--text);
   font-family: var(--font-ui);
   font-size: var(--text-m);
@@ -15,6 +15,14 @@ body {
 
 button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
 input  { font: inherit; color: inherit; font-variant-numeric: tabular-nums; }
+
+:focus-visible {
+  outline: 2px solid var(--border-strong);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
+}
+
+::selection { background: var(--border-strong); color: var(--text); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
