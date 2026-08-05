@@ -4,7 +4,7 @@ import { FitnessDB } from '../src/db/schema'
 import {
   setDb, createWorkout, getActiveWorkout, finishWorkout,
   addSet, updateSet, softDelete, listCompletedWorkouts, listSets,
-  activeWorkoutCount,
+  activeWorkoutCount, newId,
 } from '../src/db/repo'
 
 let dbCounter = 0
@@ -139,5 +139,41 @@ describe('repo', () => {
     const active = await getActiveWorkout()
     expect(active).toBeDefined()
     expect(await listSets(active!.id)).toHaveLength(1)
+  })
+})
+
+describe('newId', () => {
+  const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+  it('produces a v4 uuid using the native API', () => {
+    expect(newId()).toMatch(UUID_V4)
+  })
+
+  it('produces a v4 uuid when randomUUID is unavailable (insecure context)', () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis.crypto, 'randomUUID')
+    Object.defineProperty(globalThis.crypto, 'randomUUID', {
+      value: undefined, configurable: true, writable: true,
+    })
+    try {
+      expect(typeof (globalThis.crypto as { randomUUID?: unknown }).randomUUID).toBe('undefined')
+      expect(newId()).toMatch(UUID_V4)
+    } finally {
+      if (original) Object.defineProperty(globalThis.crypto, 'randomUUID', original)
+      else delete (globalThis.crypto as { randomUUID?: unknown }).randomUUID
+    }
+  })
+
+  it('does not collide across many calls in the fallback path', () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis.crypto, 'randomUUID')
+    Object.defineProperty(globalThis.crypto, 'randomUUID', {
+      value: undefined, configurable: true, writable: true,
+    })
+    try {
+      const ids = new Set(Array.from({ length: 2000 }, () => newId()))
+      expect(ids.size).toBe(2000)
+    } finally {
+      if (original) Object.defineProperty(globalThis.crypto, 'randomUUID', original)
+      else delete (globalThis.crypto as { randomUUID?: unknown }).randomUUID
+    }
   })
 })

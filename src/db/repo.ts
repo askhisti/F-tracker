@@ -4,7 +4,26 @@ import type { NewSet, SetLog, Workout } from '../types'
 let db: FitnessDB = defaultDb
 export function setDb(next: FitnessDB) { db = next }
 
-export const newId = () => crypto.randomUUID()
+/**
+ * UUID v4.
+ *
+ * `crypto.randomUUID` is only available in SECURE CONTEXTS, so it is undefined
+ * when the app is served over plain HTTP to a LAN address — which is exactly how
+ * the app is reached from a phone during development. Without a fallback the very
+ * first write throws, the enclosing Dexie transaction aborts, `start()` rejects,
+ * and the app silently does nothing at all with no error shown.
+ *
+ * `crypto.getRandomValues` is NOT secure-context gated, so it works everywhere.
+ */
+export function newId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6]! & 0x0f) | 0x40 // version 4
+  b[8] = (b[8]! & 0x3f) | 0x80 // variant 10xx
+  const hex = Array.from(b, (n) => n.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
 
 const stamp = () => ({ updatedAt: Date.now(), deleted: false })
 

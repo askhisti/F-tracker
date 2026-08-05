@@ -60,9 +60,46 @@ test('resumes an interrupted workout after a reload', async ({ page }) => {
   await page.getByTestId('add-exercise').click()
   await page.getByTestId('exercise-search').fill('squat')
   await page.getByTestId('exercise-option-barbell-high-bar-squat').click()
+  await expect(page.getByTestId('set-row')).toHaveCount(1)
+  await page.getByTestId('set-row').first().getByTestId('set-weight').fill('120')
+  await page.getByTestId('set-row').first().getByTestId('set-reps').fill('3')
 
   await page.reload()
   await expect(page.getByTestId('start-workout')).toContainText('Resume')
+
+  // The set itself must survive, not just the workout row.
+  await page.getByTestId('start-workout').click()
+  await expect(page.getByTestId('set-row')).toHaveCount(1)
+  const resumed = page.getByTestId('set-row').first()
+  await expect(resumed.getByTestId('set-weight')).toHaveValue('120')
+  await expect(resumed.getByTestId('set-reps')).toHaveValue('3')
+})
+
+test('works in an insecure context, where crypto.randomUUID is unavailable', async ({ page }) => {
+  // Simulates being served over plain HTTP to a LAN address — how the app is
+  // reached from a phone. randomUUID is secure-context gated; getRandomValues is not.
+  await page.addInitScript(() => {
+    Object.defineProperty(window.crypto, 'randomUUID', {
+      value: undefined, configurable: true, writable: true,
+    })
+  })
+  await page.goto('/')
+  await page.getByTestId('start-workout').click()
+  await expect(page.getByTestId('add-exercise')).toBeVisible()
+
+  await page.getByTestId('add-exercise').click()
+  await page.getByTestId('exercise-search').fill('bench')
+  await page.getByTestId('exercise-option-barbell-bench-press').click()
+  await expect(page.getByTestId('set-row')).toHaveCount(1)
+
+  const row = page.getByTestId('set-row').first()
+  await row.getByTestId('set-weight').fill('80')
+  await row.getByTestId('set-reps').fill('8')
+  await row.getByTestId('complete-set').click()
+  await expect(row.getByTestId('complete-set')).toBeDisabled()
+
+  await page.getByTestId('finish-workout').click()
+  await expect(page.getByTestId('session-item')).toHaveCount(1)
 })
 
 test('finds an exercise by abbreviation', async ({ page }) => {
