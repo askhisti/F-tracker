@@ -1,3 +1,10 @@
+> **⚠️ SUPERSEDED — do not follow this document.** It describes the SwiftUI iOS app,
+> which is no longer the development target. The project migrated to a local-first
+> web app on 2026-08-04; the Swift sources are parked unmodified in `legacy-ios/`.
+> Start from [`PLAN1-COMPLETE.md`](PLAN1-COMPLETE.md) instead. In particular, ignore
+> the "build on a Mac" instructions below — the whole reason for the migration is
+> that the Mac was never available and this code was never once compiled.
+
 # UI Overhaul — Handoff (read this first if resuming)
 
 **Last updated:** 2026-05-03, **work complete — see [FINAL_REPORT.md](FINAL_REPORT.md)**.
