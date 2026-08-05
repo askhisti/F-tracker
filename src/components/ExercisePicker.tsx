@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { searchExercises } from '../lib/exercises'
+import { Button } from './Button'
 import styles from './ExercisePicker.module.css'
 
 export function ExercisePicker({ onPick, onCancel }: {
@@ -16,7 +17,7 @@ export function ExercisePicker({ onPick, onCancel }: {
           data-testid="exercise-search" autoFocus placeholder="Search exercises"
           value={q} onChange={(e) => setQ(e.target.value)} className={styles.search}
         />
-        <button onClick={onCancel} className={styles.cancel}>Cancel</button>
+        <Button variant="quiet" onClick={onCancel}>Cancel</Button>
       </div>
       <ul className={styles.list}>
         {results.map((e) => (
@@ -25,7 +26,7 @@ export function ExercisePicker({ onPick, onCancel }: {
               data-testid={`exercise-option-${e.id}`} className={styles.option}
               onClick={() => onPick(e.id)}
             >
-              <span>{e.name}</span>
+              <span className={styles.name}>{e.name}</span>
               <span className={styles.group}>{e.muscleGroup}</span>
             </button>
           </li>

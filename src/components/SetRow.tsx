@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { loadTier } from '../engines/load'
 import { isSetComplete, requiredFields } from '../engines/setShape'
 import type { Tracks } from '../types'
+import { LoadSpine } from './LoadSpine'
 import styles from './SetRow.module.css'
 
 interface Props {
@@ -42,6 +44,9 @@ export function SetRow(p: Props) {
 
   return (
     <div className={`${styles.row} ${p.completed ? styles.done : ''}`} data-testid="set-row">
+      {/* Tier from this set's own (live, not yet-persisted) weight, so the
+          spine updates as the user types rather than waiting on a save. */}
+      <LoadSpine tier={loadTier(weight)} />
       <span className={styles.index}>{p.index + 1}</span>
 
       {rules.weight !== 'hidden' && (

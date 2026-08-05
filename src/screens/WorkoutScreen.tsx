@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button } from '../components/Button'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { SetRow } from '../components/SetRow'
 import { useActiveWorkout } from '../hooks/useActiveWorkout'
@@ -53,10 +54,12 @@ export function WorkoutScreen({ onFinished }: { onFinished: () => void }) {
     <div className={styles.screen}>
       <header className={styles.header}>
         <h1>{workout.name}</h1>
-        <button data-testid="finish-workout" className={styles.finish}
-          onClick={async () => { await finish(); onFinished() }}>
+        <Button
+          testId="finish-workout" variant="quiet"
+          onClick={async () => { await finish(); onFinished() }}
+        >
           Finish
-        </button>
+        </Button>
       </header>
 
       <div className={styles.body}>
@@ -94,10 +97,9 @@ export function WorkoutScreen({ onFinished }: { onFinished: () => void }) {
           )
         })}
 
-        <button data-testid="add-exercise" className={styles.addExercise}
-          onClick={() => setPicking(true)}>
+        <Button testId="add-exercise" variant="quiet" fullWidth onClick={() => setPicking(true)}>
           + Add exercise
-        </button>
+        </Button>
       </div>
 
       {picking && <ExercisePicker onPick={pick} onCancel={() => setPicking(false)} />}
