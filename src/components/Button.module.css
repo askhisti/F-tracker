@@ -1,0 +1,29 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-m);
+  font-weight: 700;
+  transition: opacity var(--dur-fast) var(--spring), border-color var(--dur-fast) var(--spring);
+}
+
+.primary {
+  background: var(--action-bg);
+  color: var(--action-text);
+  border: 1px solid transparent;
+}
+
+.quiet {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

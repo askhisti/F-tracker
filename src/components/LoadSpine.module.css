@@ -1,0 +1,8 @@
+.spine {
+  display: block;
+  width: 3px;
+  height: 100%;
+  align-self: stretch;
+  border-radius: var(--radius-s);
+  flex-shrink: 0;
+}
