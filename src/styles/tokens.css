@@ -12,6 +12,7 @@
   --text-3xl: 3rem;
 
   --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --dur-fast: 200ms;
 
   /* dark — the default */
   --bg: #0a0a0c;

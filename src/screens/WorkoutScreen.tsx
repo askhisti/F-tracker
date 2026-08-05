@@ -4,7 +4,7 @@ import { SetRow } from '../components/SetRow'
 import { useActiveWorkout } from '../hooks/useActiveWorkout'
 import { exerciseById } from '../lib/exercises'
 import type { SetLog } from '../types'
-import { updateSet } from '../db/repo'
+import { listSets, updateSet } from '../db/repo'
 import styles from './WorkoutScreen.module.css'
 
 export function WorkoutScreen({ onFinished }: { onFinished: () => void }) {
@@ -26,12 +26,26 @@ export function WorkoutScreen({ onFinished }: { onFinished: () => void }) {
   }
 
   const addAnotherSet = async (s: SetLog) => {
-    const siblings = sets.filter((x) => x.exerciseOrder === s.exerciseOrder)
+    // Read fresh from the repo rather than trusting the in-memory `sets`.
+    // SetRow persists keystrokes via updateSet(), which deliberately does NOT
+    // refresh the hook (that would re-render on every character and fight
+    // SetRow's local input state). So `sets` is stale until the next
+    // add/complete, and copying it forward would drop values the user has
+    // typed but not yet completed.
+    const fresh = await listSets(workout.id)
+    const siblings = fresh.filter((x) => x.exerciseOrder === s.exerciseOrder)
+    const source = siblings[siblings.length - 1] ?? s
     await addExerciseSet({
-      workoutId: workout.id, exerciseId: s.exerciseId,
-      exerciseOrder: s.exerciseOrder, setIndex: siblings.length,
-      kind: 'working', weight: s.weight, reps: s.reps,
-      durationSeconds: s.durationSeconds, completed: false, notes: '',
+      workoutId: workout.id,
+      exerciseId: s.exerciseId,
+      exerciseOrder: s.exerciseOrder,
+      setIndex: siblings.length,
+      kind: 'working',
+      weight: source.weight,
+      reps: source.reps,
+      durationSeconds: source.durationSeconds,
+      completed: false,
+      notes: '',
     })
   }
 

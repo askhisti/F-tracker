@@ -2,7 +2,7 @@
   display: flex; align-items: flex-end; gap: var(--space-3);
   padding: var(--space-3); background: var(--bg-raised);
   border: 1px solid var(--border); border-radius: var(--radius-m);
-  transition: background 200ms var(--spring), border-color 200ms var(--spring);
+  transition: background var(--dur-fast) var(--spring), border-color var(--dur-fast) var(--spring);
 }
 .done { border-color: var(--success); background: color-mix(in srgb, var(--success) 8%, var(--bg-raised)); }
 .index { color: var(--text-faint); font-size: var(--text-s); min-width: 1.5ch; }
