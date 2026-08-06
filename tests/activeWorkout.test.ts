@@ -25,7 +25,9 @@ describe('searchExercises', () => {
   })
 
   it('returns everything for an empty query', () => {
-    expect(searchExercises('')).toHaveLength(118)
+    // Not hardcoded: src/data/customCatalog.ts (Plan 2a, Task 3) extends
+    // ALL_EXERCISES beyond the base 118, so the true length is derived here.
+    expect(searchExercises('')).toHaveLength(ALL_EXERCISES.length)
   })
 
   it('returns nothing for gibberish', () => {
