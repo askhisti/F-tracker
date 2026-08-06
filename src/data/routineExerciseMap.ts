@@ -99,7 +99,7 @@ export const ROUTINE_EXERCISE_MAP: readonly RoutineExerciseMapping[] = [
   {
     source: 'Weighted Pull-Ups or Lat Pulldown',
     target: 'pull-ups',
-    alternativeNote: 'Cable lat pulldown works equally well.',
+    alternativeNote: 'Lat pulldown is an acceptable substitute.',
   },
   { source: 'Barbell Overhead Press', target: 'barbell-overhead-press', alternativeNote: null },
   // Single plausible candidate and an exact movement match: Dumbbell Row is the
@@ -112,10 +112,11 @@ export const ROUTINE_EXERCISE_MAP: readonly RoutineExerciseMapping[] = [
   // real rather than an oversight — a machine substitute is not the same movement.
   { source: 'Rear Delt Fly', target: NEW_EXERCISE, alternativeNote: null },
   { source: 'Hammer Curl', target: 'hammer-curls', alternativeNote: null },
-  // No overhead/unqualified extension exists in the catalog: Cable Tricep Extension,
-  // Cable Triceps Pushdown, and Tricep Kickbacks are all pushdown-direction cable
-  // movements that do not reproduce the overhead long-head stretch the source note
-  // calls for, and Triceps Extension Hold is an isometric hold, not a rep movement.
+  // Equipment: legacy-ios/WorkoutModels.swift:490 gives this exercise's own visual
+  // metadata as systemImage "dumbbell" — a free-weight movement. Every catalog
+  // candidate (Cable Tricep Extension, Cable Triceps Pushdown, Tricep Kickbacks,
+  // Triceps Extension Hold) is cable-based; no unqualified/free-weight overhead
+  // extension exists.
   { source: 'Overhead Tricep Extension', target: NEW_EXERCISE, alternativeNote: null },
   { source: 'DB Shrugs', target: 'shrugs', alternativeNote: null },
   { source: 'Pallof Press', target: 'cable-pallof-press', alternativeNote: null },

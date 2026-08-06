@@ -13,15 +13,6 @@ const catalogIds = new Set(all.map((e) => e.id))
 const catalogNames = new Set(all.map((e) => e.name))
 
 describe('ROUTINE_EXERCISE_MAP', () => {
-  it('has exactly 40 entries', () => {
-    expect(ROUTINE_EXERCISE_MAP).toHaveLength(40)
-  })
-
-  it('has no duplicate source names', () => {
-    const sources = ROUTINE_EXERCISE_MAP.map((m) => m.source)
-    expect(new Set(sources).size).toBe(sources.length)
-  })
-
   it('resolves every non-NEW target to a real catalog id', () => {
     const bad = ROUTINE_EXERCISE_MAP.filter(
       (m) => m.target !== NEW_EXERCISE && !catalogIds.has(m.target),
@@ -72,9 +63,10 @@ describe('legacy-ios/WorkoutPlan.swift source names', () => {
     expect(new Set(names).size).toBe(40)
   })
 
-  it('matches the map source names exactly as a set', () => {
-    const fromSource = new Set(names)
-    const fromMap = new Set(ROUTINE_EXERCISE_MAP.map((m) => m.source))
-    expect(fromMap).toEqual(fromSource)
+  it('matches the map source names exactly, in source order', () => {
+    // Sequence equality (not set equality) so a reordering, a duplicate, or a
+    // count mismatch in ROUTINE_EXERCISE_MAP all fail this assertion — brief
+    // B8 requires the 40 entries to be "in source order", which a Set discards.
+    expect(ROUTINE_EXERCISE_MAP.map((m) => m.source)).toEqual(names)
   })
 })
