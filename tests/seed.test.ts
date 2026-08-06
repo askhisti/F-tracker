@@ -2,9 +2,10 @@ import 'fake-indexeddb/auto'
 import { readFileSync } from 'node:fs'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { FitnessDB } from '../src/db/schema'
-import { setDb as setRepoDb, getSettings } from '../src/db/repo'
+import { setDb as setRepoDb, getSettings, patchSettings } from '../src/db/repo'
 import { setDb as setSeedDb, seedIfEmpty } from '../src/db/seed'
 import { exerciseById } from '../src/lib/exercises'
+import { ROUTINE_EXERCISE_MAP } from '../src/data/routineExerciseMap'
 import type { Routine, RoutineExercise, RoutineKind } from '../src/types'
 
 let db: FitnessDB
@@ -21,6 +22,25 @@ beforeEach(async () => {
  *  so this test-only helper flips `deleted` directly the same way. */
 async function softDeleteRoutine(id: string): Promise<void> {
   await db.routines.update(id, { deleted: true, updatedAt: Date.now() })
+}
+
+/** Test-only helper: inserts one bare routine row directly, bypassing
+ *  seedIfEmpty entirely — used to hand-set "routines non-empty" without
+ *  also setting seededAt, so the two guard clauses can be tested in
+ *  isolation from each other. */
+async function insertBareRoutine(): Promise<void> {
+  const row: Routine = {
+    id: 'hand-inserted-routine',
+    name: 'Hand-Inserted',
+    subtitle: null,
+    kind: 'training',
+    estimatedMinutes: null,
+    cycleDay: null,
+    sortOrder: 0,
+    updatedAt: Date.now(),
+    deleted: false,
+  }
+  await db.routines.add(row)
 }
 
 const bySortOrder = <T extends { sortOrder: number }>(rows: T[]) =>
@@ -70,6 +90,36 @@ describe('seedIfEmpty', () => {
     const rows = await db.routines.toArray()
     expect(rows).toHaveLength(6) // soft-deleted rows remain — table is not "empty"
     expect(rows.every((r) => r.deleted)).toBe(true) // none resurrected as live rows
+  })
+
+  // The guard is `settings.seededAt unset AND routines empty` — both clauses
+  // must independently block seeding. The two tests above only ever run with
+  // seededAt already stamped by a prior seedIfEmpty() call, so neither one
+  // actually exercises the `routineCount > 0` clause on its own: deleting
+  // ROUTINE_COUNT's guard entirely would still pass them. These two tests
+  // hand-set each half of the guard state without going through
+  // seedIfEmpty(), so each clause is pinned independently.
+  it('does not seed when routines is non-empty but seededAt is still null', async () => {
+    await insertBareRoutine()
+    expect((await getSettings()).seededAt).toBeNull()
+
+    await seedIfEmpty()
+
+    expect(await db.routines.count()).toBe(1) // still just the hand-inserted row
+    expect(await db.routineExercises.count()).toBe(0)
+    expect(await db.dailyActions.count()).toBe(0)
+    expect((await getSettings()).seededAt).toBeNull() // guard returned before patchSettings
+  })
+
+  it('does not seed when seededAt is set but routines is empty', async () => {
+    await patchSettings({ seededAt: Date.now() })
+    expect(await db.routines.count()).toBe(0)
+
+    await seedIfEmpty()
+
+    expect(await db.routines.count()).toBe(0)
+    expect(await db.routineExercises.count()).toBe(0)
+    expect(await db.dailyActions.count()).toBe(0)
   })
 
   describe('routine content', () => {
@@ -170,20 +220,83 @@ describe('seedIfEmpty', () => {
       expect(shrugs?.note).toBe(sourceNote('DB Shrugs'))
     })
 
-    it("every seeded repTarget.text equals the source's 40 targetReps strings, in order", async () => {
+    it("every seeded repTarget.text, section and note (pre-alternativeNote) equals the source's 40 exercises, in order", async () => {
       await seedIfEmpty()
       const routines = bySortOrder(await db.routines.toArray())
       const exercises = await db.routineExercises.toArray()
 
-      const seededTexts = routines.flatMap((r) =>
-        bySortOrder(exercises.filter((ex) => ex.routineId === r.id)).map((ex) => ex.repTarget.text),
+      // Derived from the map itself (not hardcoded a second time): the
+      // single space + alternativeNote suffix seed.ts appends to the two
+      // compound-name entries' notes.
+      const alternativeNoteSuffixes = ROUTINE_EXERCISE_MAP
+        .filter((m) => m.alternativeNote !== null)
+        .map((m) => ` ${m.alternativeNote}`)
+
+      function stripAlternativeNote(note: string): string {
+        const suffix = alternativeNoteSuffixes.find((s) => note.endsWith(s))
+        return suffix ? note.slice(0, -suffix.length) : note
+      }
+
+      // A single field per exercise, in routine-then-sortOrder order — the
+      // same order a whole-file top-to-bottom regex scan of the source
+      // produces, since WorkoutTemplate blocks appear in cycleDay order and
+      // ExerciseTemplate entries within each appear in source order.
+      const seeded = routines.flatMap((r) =>
+        bySortOrder(exercises.filter((ex) => ex.routineId === r.id)).map((ex) => ({
+          targetReps: ex.repTarget.text,
+          section: ex.section,
+          // Strip the appended alternativeNote (present on exactly the two
+          // compound-name entries) before comparing to the source's own
+          // `notes:` string, which never contains it.
+          note: stripAlternativeNote(ex.note),
+        })),
       )
 
-      const sourceTexts = Array.from(source.matchAll(/targetReps:\s*"([^"]*)"/g)).map((m) => m[1]!)
+      // One pass per ExerciseTemplate occurrence, capturing its optional
+      // `section` and its `targetReps`/`notes` strings together so all three
+      // stay aligned to the same exercise.
+      const exerciseRe =
+        /ExerciseTemplate\(name:\s*"[^"]*"(?:,\s*section:\s*"([^"]*)")?,\s*targetSets:\s*\d+,\s*targetReps:\s*"([^"]*)",\s*notes:\s*"([^"]*)"\)/g
+      const fromSource = Array.from(source.matchAll(exerciseRe)).map((m) => ({
+        section: m[1] ?? null,
+        targetReps: m[2]!,
+        note: m[3]!,
+      }))
 
-      expect(seededTexts).toHaveLength(40)
-      expect(sourceTexts).toHaveLength(40)
-      expect(seededTexts).toEqual(sourceTexts)
+      expect(seeded).toHaveLength(40)
+      expect(fromSource).toHaveLength(40)
+      expect(seeded).toEqual(fromSource)
+    })
+  })
+
+  describe('daily actions, verbatim against legacy-ios/WorkoutPlan.swift', () => {
+    const source = readFileSync('legacy-ios/WorkoutPlan.swift', 'utf-8')
+
+    function parseActionsBlock(constName: string): Array<{ title: string; detail: string }> {
+      const blockRe = new RegExp(`${constName}\\s*=\\s*\\[([\\s\\S]*?)\\]`)
+      const block = blockRe.exec(source)
+      if (!block) throw new Error(`could not find block ${constName} in source`)
+      const actionRe = /DailyAction\(title:\s*"([^"]*)",\s*detail:\s*"([^"]*)"\)/g
+      return Array.from(block[1]!.matchAll(actionRe)).map((m) => ({ title: m[1]!, detail: m[2]! }))
+    }
+
+    it('seeds exactly the 4 daily + 3 restDay actions, titles and details verbatim, in source order', async () => {
+      await seedIfEmpty()
+      const actions = await db.dailyActions.toArray()
+
+      const daily = bySortOrder(actions.filter((a) => a.scope === 'daily'))
+      const restDay = bySortOrder(actions.filter((a) => a.scope === 'restDay'))
+      expect(daily).toHaveLength(4)
+      expect(restDay).toHaveLength(3)
+      expect(actions).toHaveLength(7)
+
+      const sourceDaily = parseActionsBlock('dailyNonNegotiables')
+      const sourceRestDay = parseActionsBlock('restDayActions')
+      expect(sourceDaily).toHaveLength(4)
+      expect(sourceRestDay).toHaveLength(3)
+
+      expect(daily.map((a) => ({ title: a.title, detail: a.detail }))).toEqual(sourceDaily)
+      expect(restDay.map((a) => ({ title: a.title, detail: a.detail }))).toEqual(sourceRestDay)
     })
   })
 })

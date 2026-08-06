@@ -1,24 +1,26 @@
 /**
  * Maps the 40 exercise names authored in legacy-ios/WorkoutPlan.swift to the
- * app's exercise catalog (src/data/exercises.json), or to NEW_EXERCISE where
- * the catalog genuinely lacks the movement.
+ * app's exercise catalog: the 118 generated entries in
+ * src/data/exercises.json plus the 12 hand-authored entries in
+ * src/data/customCatalog.ts that Task 3 wrote for the movements the
+ * generated catalog genuinely lacked.
  *
  * A mapping is a same-MOVEMENT match, not a same-NAME match: equipment
  * (dumbbell vs cable vs machine), unilateral vs bilateral, and bent-knee vs
  * straight-leg all count as different movements. Where a judgement call was
  * required, the reasoning is in a `//` comment above that entry — see the
  * task-2 brief, section B4, for the full candidate lists that were weighed.
- *
- * Task 3 authors catalog entries for everything marked NEW_EXERCISE.
- * Task 4 seeds the programme using this map.
+ * Those comments are the audit trail for an audit-gated decision and are
+ * preserved verbatim even though their target ids now point at
+ * customCatalog.ts entries rather than the NEW_EXERCISE marker they were
+ * originally written against.
  */
-export const NEW_EXERCISE = 'NEW' as const
 
 export interface RoutineExerciseMapping {
   /** The name exactly as authored in legacy-ios/WorkoutPlan.swift. */
   source: string
-  /** A catalog exercise id, or NEW_EXERCISE when Task 3 must author an entry. */
-  target: string | typeof NEW_EXERCISE
+  /** A catalog exercise id (src/data/exercises.json or src/data/customCatalog.ts). */
+  target: string
   /** Only for the two "… or …" compound names: the alternative that was dropped,
    *  as a sentence Task 4 appends to the routine exercise's note. null otherwise. */
   alternativeNote: string | null
@@ -32,16 +34,16 @@ export const ROUTINE_EXERCISE_MAP: readonly RoutineExerciseMapping[] = [
   { source: 'Walking Lunge', target: 'walking-lunges', alternativeNote: null },
   // Bodyweight step-down drill with a 4-second eccentric hold on one leg — no such
   // exercise, single-leg or otherwise, exists in the catalog.
-  { source: 'Eccentric Step-Down', target: NEW_EXERCISE, alternativeNote: null },
+  { source: 'Eccentric Step-Down', target: 'eccentric-step-down', alternativeNote: null },
   // Banded VMO-isolation drill (knee extension against band resistance behind the
   // knee) — not the same movement as any machine leg extension in the catalog.
-  { source: 'Terminal Knee Extension', target: NEW_EXERCISE, alternativeNote: null },
+  { source: 'Terminal Knee Extension', target: 'terminal-knee-extension', alternativeNote: null },
   // Side-lying hip abduction with a band around the knees — no equivalent in the catalog.
-  { source: 'Clamshells with Band', target: NEW_EXERCISE, alternativeNote: null },
+  { source: 'Clamshells with Band', target: 'clamshells-with-band', alternativeNote: null },
   // Supine anti-extension core drill (opposite-arm/leg reach, low back pinned to floor)
   // — absent from the catalog. NOT "Dead Hang" (a passive bar hang for grip/shoulders);
   // that name-match was explicitly called out as absurd in the task brief.
-  { source: 'Dead Bug', target: NEW_EXERCISE, alternativeNote: null },
+  { source: 'Dead Bug', target: 'dead-bug', alternativeNote: null },
   { source: 'Plank', target: 'forearm-plank', alternativeNote: null },
 
   // --- Upper A ---
@@ -71,7 +73,7 @@ export const ROUTINE_EXERCISE_MAP: readonly RoutineExerciseMapping[] = [
   { source: 'Romanian Deadlift', target: 'romanian-deadlift-rdl', alternativeNote: null },
   // Weighted box step-up, not a name-match to Pull-Ups (an unrelated upper-body pull) —
   // no step-up exercise of any kind exists in the catalog.
-  { source: 'Step-Ups', target: NEW_EXERCISE, alternativeNote: null },
+  { source: 'Step-Ups', target: 'step-ups', alternativeNote: null },
   { source: 'Single-Leg Glute Bridge', target: 'single-leg-glute-bridge', alternativeNote: null },
   // Equipment: "Leg Curl" unqualified is the standard weighted machine hamstring curl
   // (Lying Hamstring Curl). Nordic Hamstring Curl is an unweighted, feet-anchored
@@ -79,18 +81,18 @@ export const ROUTINE_EXERCISE_MAP: readonly RoutineExerciseMapping[] = [
   { source: 'Leg Curl', target: 'lying-hamstring-curl', alternativeNote: null },
   // Unilateral vs bilateral: Standing Calf Raise, Seated Calf Raise, and Calf Raise
   // Hold are all bilateral (or an isometric hold) — no single-leg variant exists.
-  { source: 'Calf Raise Single-Leg', target: NEW_EXERCISE, alternativeNote: null },
+  { source: 'Calf Raise Single-Leg', target: 'calf-raise-single-leg', alternativeNote: null },
   // Seated dorsiflexion drill for anterior shin/ankle — no such movement in the catalog.
-  { source: 'Tibialis Anterior Raise', target: NEW_EXERCISE, alternativeNote: null },
+  { source: 'Tibialis Anterior Raise', target: 'tibialis-anterior-raise', alternativeNote: null },
   { source: 'Wall Sit at 45 degrees', target: 'wall-sit', alternativeNote: null },
   // Banded lateral hip-abductor walk — no equivalent in the catalog.
-  { source: 'Lateral Band Walk', target: NEW_EXERCISE, alternativeNote: null },
+  { source: 'Lateral Band Walk', target: 'lateral-band-walk', alternativeNote: null },
   // Quadruped anti-rotation drill (opposite arm/leg extension) — no equivalent in the catalog.
-  { source: 'Bird Dog', target: NEW_EXERCISE, alternativeNote: null },
+  { source: 'Bird Dog', target: 'bird-dog', alternativeNote: null },
   // Bent-knee vs straight-leg: the catalog's Hanging Leg Raise is the straight-leg
   // hanging variant, and Lying Leg Raises is a different apparatus (lying, not
   // hanging) — neither is the bent-knee hanging knee raise the source specifies.
-  { source: 'Hanging Knee Raise', target: NEW_EXERCISE, alternativeNote: null },
+  { source: 'Hanging Knee Raise', target: 'hanging-knee-raise', alternativeNote: null },
 
   // --- Upper B ---
   // Compound name: bodyweight pull-ups is the primary target — the source note
@@ -110,14 +112,14 @@ export const ROUTINE_EXERCISE_MAP: readonly RoutineExerciseMapping[] = [
   // unqualified rear-delt fly. Elsewhere the catalog does split equipment variants
   // when they exist (Lateral Raises vs Cable Lateral Raise), so this absence is
   // real rather than an oversight — a machine substitute is not the same movement.
-  { source: 'Rear Delt Fly', target: NEW_EXERCISE, alternativeNote: null },
+  { source: 'Rear Delt Fly', target: 'rear-delt-fly', alternativeNote: null },
   { source: 'Hammer Curl', target: 'hammer-curls', alternativeNote: null },
   // The source movement is free-weight overhead — WorkoutModels.swift:490,
   // systemImage "dumbbell". No catalog entry is an overhead (shoulder-flexed)
   // elbow extension: the two cable entries and tricep-pushdown are shoulder-neutral
   // downward movements, tricep-kickbacks is shoulder-extended, and
   // triceps-extension-hold is isometric. Therefore NEW.
-  { source: 'Overhead Tricep Extension', target: NEW_EXERCISE, alternativeNote: null },
+  { source: 'Overhead Tricep Extension', target: 'overhead-tricep-extension', alternativeNote: null },
   { source: 'DB Shrugs', target: 'shrugs', alternativeNote: null },
   { source: 'Pallof Press', target: 'cable-pallof-press', alternativeNote: null },
   { source: 'Russian Twist', target: 'russian-twists', alternativeNote: null },
@@ -126,7 +128,7 @@ export const ROUTINE_EXERCISE_MAP: readonly RoutineExerciseMapping[] = [
 const bySource = new Map(ROUTINE_EXERCISE_MAP.map((m) => [m.source, m.target]))
 
 /** Throws on an unknown source name — a silent miss here would drop an exercise from the seed. */
-export function resolveSourceName(source: string): string | typeof NEW_EXERCISE {
+export function resolveSourceName(source: string): string {
   const target = bySource.get(source)
   if (target === undefined) {
     throw new Error(`Unknown routine exercise source name: ${source}`)

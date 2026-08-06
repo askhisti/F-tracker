@@ -1,30 +1,19 @@
 import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
-import exercises from '../src/data/exercises.json'
-import type { Exercise } from '../src/types'
-import {
-  NEW_EXERCISE,
-  ROUTINE_EXERCISE_MAP,
-  resolveSourceName,
-} from '../src/data/routineExerciseMap'
-
-const all = exercises as Exercise[]
-const catalogIds = new Set(all.map((e) => e.id))
-const catalogNames = new Set(all.map((e) => e.name))
+import { ROUTINE_EXERCISE_MAP, resolveSourceName } from '../src/data/routineExerciseMap'
+import { CUSTOM_EXERCISES } from '../src/data/customCatalog'
+import { exerciseById } from '../src/lib/exercises'
 
 describe('ROUTINE_EXERCISE_MAP', () => {
-  it('resolves every non-NEW target to a real catalog id', () => {
-    const bad = ROUTINE_EXERCISE_MAP.filter(
-      (m) => m.target !== NEW_EXERCISE && !catalogIds.has(m.target),
-    )
+  it('resolves every one of the 40 targets to a real catalog entry via exerciseById', () => {
+    const bad = ROUTINE_EXERCISE_MAP.filter((m) => !exerciseById(m.target))
     expect(bad.map((m) => `${m.source} -> ${m.target}`)).toEqual([])
   })
 
-  it("marks NEW only entries whose source name is absent from the catalog by name", () => {
-    const wronglyNew = ROUTINE_EXERCISE_MAP.filter(
-      (m) => m.target === NEW_EXERCISE && catalogNames.has(m.source),
-    )
-    expect(wronglyNew.map((m) => m.source)).toEqual([])
+  it('references every CUSTOM_EXERCISES entry from at least one map target — no orphaned custom entry', () => {
+    const targeted = new Set(ROUTINE_EXERCISE_MAP.map((m) => m.target))
+    const orphaned = CUSTOM_EXERCISES.filter((e) => !targeted.has(e.id))
+    expect(orphaned.map((e) => e.id)).toEqual([])
   })
 
   it('gives alternativeNote only to the two compound "... or ..." source names', () => {
@@ -40,8 +29,8 @@ describe('resolveSourceName', () => {
     expect(resolveSourceName('Back Squat')).toBe('barbell-high-bar-squat')
   })
 
-  it('resolves a known NEW source name to NEW_EXERCISE', () => {
-    expect(resolveSourceName('Dead Bug')).toBe(NEW_EXERCISE)
+  it('resolves a name Task 3 authored as a custom catalog entry to its real id', () => {
+    expect(resolveSourceName('Dead Bug')).toBe('dead-bug')
   })
 
   it('throws on an unknown source name', () => {

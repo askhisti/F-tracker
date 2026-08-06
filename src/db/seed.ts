@@ -4,8 +4,7 @@ import type { Routine, RoutineExercise, DailyAction } from '../types'
 import {
   DEFAULT_ROUTINES, DAILY_ACTIONS, REST_DAY_ACTIONS,
 } from '../data/defaultProgramme'
-import { NEW_EXERCISE, ROUTINE_EXERCISE_MAP, resolveSourceName } from '../data/routineExerciseMap'
-import { CUSTOM_EXERCISES } from '../data/customCatalog'
+import { ROUTINE_EXERCISE_MAP, resolveSourceName } from '../data/routineExerciseMap'
 import { parseRepTarget } from '../engines/repTarget'
 
 let db: FitnessDB = defaultDb
@@ -13,8 +12,13 @@ export function setDb(next: FitnessDB) { db = next }
 
 const stamp = () => ({ updatedAt: Date.now(), deleted: false })
 
-/** Local (not UTC) 'YYYY-MM-DD', matching AppSettings.cycleStartDate / DailyActionLog.date. */
-function todayLocal(): string {
+/**
+ * Local (not UTC) 'YYYY-MM-DD', matching AppSettings.cycleStartDate /
+ * DailyActionLog.date. Exported: this is the repo's only local-date
+ * formatter, and Task 5's cycle maths and dailyActionLogs.date both need
+ * exactly this — not a second, subtly different copy.
+ */
+export function todayLocal(): string {
   const d = new Date()
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
@@ -25,29 +29,6 @@ function todayLocal(): string {
 const alternativeNoteBySource = new Map(
   ROUTINE_EXERCISE_MAP.map((m) => [m.source, m.alternativeNote]),
 )
-
-/**
- * Resolves a legacy programme exercise name to a real catalog id.
- *
- * `resolveSourceName()` (frozen, Task 2) returns the `NEW_EXERCISE` marker
- * for the 12 names Task 3 authored as new catalog entries in
- * `customCatalog.ts` rather than updating the frozen map's `target` values
- * to match. That fallback — resolving a `NEW_EXERCISE` marker by matching
- * `CUSTOM_EXERCISES` on name — is the same one already proven complete for
- * all 40 names in `tests/customCatalog.test.ts` ("resolves every one of the
- * 40 ROUTINE_EXERCISE_MAP entries with no unresolvable NEW marker left").
- * If it is ever incomplete, that test fails independently of this one.
- */
-function resolveExerciseId(name: string): string {
-  const target = resolveSourceName(name)
-  if (target !== NEW_EXERCISE) return target
-
-  const custom = CUSTOM_EXERCISES.find((e) => e.name === name)
-  if (!custom) {
-    throw new Error(`No custom catalog entry authored for NEW_EXERCISE source: ${name}`)
-  }
-  return custom.id
-}
 
 /**
  * Seeds the user's authored 6-day programme (legacy-ios/WorkoutPlan.swift)
@@ -95,7 +76,7 @@ export async function seedIfEmpty(): Promise<void> {
           const exerciseRow: RoutineExercise = {
             id: newId(),
             routineId,
-            exerciseId: resolveExerciseId(exercise.name),
+            exerciseId: resolveSourceName(exercise.name),
             sortOrder: exerciseIndex,
             targetSets: exercise.targetSets,
             repTarget: parseRepTarget(exercise.targetReps),

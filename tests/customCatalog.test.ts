@@ -3,7 +3,7 @@ import exercises from '../src/data/exercises.json'
 import { MUSCLE_GROUPS, type Exercise, type Tracks } from '../src/types'
 import { CUSTOM_EXERCISES, TRACKS_OVERRIDES } from '../src/data/customCatalog'
 import { ALL_EXERCISES, exerciseById, tracksFor } from '../src/lib/exercises'
-import { NEW_EXERCISE, ROUTINE_EXERCISE_MAP } from '../src/data/routineExerciseMap'
+import { ROUTINE_EXERCISE_MAP } from '../src/data/routineExerciseMap'
 
 const base = exercises as Exercise[]
 const baseById = new Map(base.map((e) => [e.id, e]))
@@ -128,26 +128,21 @@ describe('ALL_EXERCISES merge', () => {
     expect(ALL_EXERCISES.length).toBe(base.length + CUSTOM_EXERCISES.length)
   })
 
-  it('resolves every one of the 40 ROUTINE_EXERCISE_MAP entries with no unresolvable NEW marker left', () => {
+  it('resolves every one of the 40 ROUTINE_EXERCISE_MAP entries to a real, trackable catalog entry', () => {
+    // The map's targets are now real ids for all 40 (the NEW_EXERCISE marker
+    // was removed once Task 3's 12 custom entries existed to point at), so
+    // there is no marker branch left to fall back through here.
     const bad: string[] = []
     for (const m of ROUTINE_EXERCISE_MAP) {
-      const id = m.target === NEW_EXERCISE
-        ? CUSTOM_EXERCISES.find((e) => e.name === m.source)?.id
-        : m.target
-
-      if (!id) {
-        bad.push(`${m.source}: no custom entry authored for its NEW marker`)
-        continue
-      }
-      const exercise = exerciseById(id)
+      const exercise = exerciseById(m.target)
       if (!exercise) {
-        bad.push(`${m.source} -> ${id}: does not resolve via exerciseById`)
+        bad.push(`${m.source} -> ${m.target}: does not resolve via exerciseById`)
         continue
       }
       try {
-        tracksFor(id)
+        tracksFor(m.target)
       } catch (err) {
-        bad.push(`${m.source} -> ${id}: tracksFor threw (${(err as Error).message})`)
+        bad.push(`${m.source} -> ${m.target}: tracksFor threw (${(err as Error).message})`)
       }
     }
     expect(bad).toEqual([])
