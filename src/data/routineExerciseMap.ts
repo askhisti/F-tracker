@@ -112,11 +112,11 @@ export const ROUTINE_EXERCISE_MAP: readonly RoutineExerciseMapping[] = [
   // real rather than an oversight — a machine substitute is not the same movement.
   { source: 'Rear Delt Fly', target: NEW_EXERCISE, alternativeNote: null },
   { source: 'Hammer Curl', target: 'hammer-curls', alternativeNote: null },
-  // Equipment: legacy-ios/WorkoutModels.swift:490 gives this exercise's own visual
-  // metadata as systemImage "dumbbell" — a free-weight movement. Every catalog
-  // candidate (Cable Tricep Extension, Cable Triceps Pushdown, Tricep Kickbacks,
-  // Triceps Extension Hold) is cable-based; no unqualified/free-weight overhead
-  // extension exists.
+  // The source movement is free-weight overhead — WorkoutModels.swift:490,
+  // systemImage "dumbbell". No catalog entry is an overhead (shoulder-flexed)
+  // elbow extension: the two cable entries and tricep-pushdown are shoulder-neutral
+  // downward movements, tricep-kickbacks is shoulder-extended, and
+  // triceps-extension-hold is isometric. Therefore NEW.
   { source: 'Overhead Tricep Extension', target: NEW_EXERCISE, alternativeNote: null },
   { source: 'DB Shrugs', target: 'shrugs', alternativeNote: null },
   { source: 'Pallof Press', target: 'cable-pallof-press', alternativeNote: null },
