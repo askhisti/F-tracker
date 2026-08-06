@@ -176,6 +176,12 @@ export const CUSTOM_EXERCISES: Exercise[] = [
  * so these overrides are applied during the merge in `src/lib/exercises.ts`.
  * Only `tracks` changes — `id`, `name`, `muscleGroup`, and muscle arrays are
  * left untouched; those mappings were already audited and are correct.
+ *
+ * `cable-pallof-press` is generated as `timeWeight` because of the
+ * `'Cable Pallof Press'` entry in `src/data/timeWeightOverrides.ts`
+ * (a generation-time override applied by `scripts/extract-exercises.mjs`).
+ * The override below deliberately reverses that generation-time decision —
+ * this merge-time override wins.
  */
 export const TRACKS_OVERRIDES: ReadonlyArray<{ id: string; tracks: Tracks; reason: string }> = [
   {
