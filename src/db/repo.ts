@@ -1,5 +1,6 @@
 import { FitnessDB, db as defaultDb } from './schema'
-import type { NewSet, SetLog, Workout } from '../types'
+import { SETTINGS_ID } from '../types'
+import type { AppSettings, NewSet, SetLog, Workout } from '../types'
 
 let db: FitnessDB = defaultDb
 export function setDb(next: FitnessDB) { db = next }
@@ -121,4 +122,34 @@ export async function rawGet(table: 'workouts' | 'sets', id: string) {
 export async function activeWorkoutCount(): Promise<number> {
   const rows = await db.workouts.where('status').equals('active').toArray()
   return rows.filter((w) => !w.deleted).length
+}
+
+/**
+ * Returns the singleton app-settings row, creating it (both fields `null`)
+ * on first call. Same read-then-create-under-transaction shape as
+ * `createWorkout`, so a double-tap can't create two rows under the fixed
+ * `SETTINGS_ID` — the second `add` would collide on the primary key anyway,
+ * but doing the check inside the transaction avoids that race entirely.
+ */
+export async function getSettings(): Promise<AppSettings> {
+  return db.transaction('rw', db.settings, async () => {
+    const existing = await db.settings.get(SETTINGS_ID)
+    if (existing) return existing
+
+    const s: AppSettings = {
+      id: SETTINGS_ID,
+      seededAt: null,
+      cycleStartDate: null,
+      ...stamp(),
+    }
+    await db.settings.add(s)
+    return s
+  })
+}
+
+export async function patchSettings(
+  patch: Partial<Pick<AppSettings, 'seededAt' | 'cycleStartDate'>>,
+): Promise<void> {
+  await getSettings()
+  await db.settings.update(SETTINGS_ID, { ...patch, updatedAt: Date.now() })
 }

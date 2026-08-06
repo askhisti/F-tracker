@@ -50,3 +50,54 @@ export interface SetLog extends SystemColumns {
 export type NewSet = Omit<SetLog, keyof SystemColumns | 'completedAt'> &
   Partial<Pick<SetLog, 'completedAt'>>
 
+export const SETTINGS_ID = 'app'
+
+export interface AppSettings extends SystemColumns {
+  seededAt: number | null        // epoch ms; null = programme never seeded
+  cycleStartDate: string | null  // 'YYYY-MM-DD', local date; null = cycle not anchored
+}
+
+export interface RepTarget {
+  text: string                    // verbatim source string, always
+  low: number | null
+  high: number | null
+  unit: 'reps' | 'seconds' | null
+  perSide: boolean
+}
+
+export type RoutineKind = 'training' | 'rest'
+
+export interface Routine extends SystemColumns {
+  name: string
+  subtitle: string | null
+  kind: RoutineKind
+  estimatedMinutes: number | null
+  cycleDay: number | null         // 1-based; null = standalone, outside the rotation
+  sortOrder: number
+}
+
+export interface RoutineExercise extends SystemColumns {
+  routineId: string
+  exerciseId: string
+  sortOrder: number
+  targetSets: number
+  repTarget: RepTarget            // stored nested; Dexie structured-clones it
+  section: string | null          // e.g. 'Knee Prehab', 'Core'; null = ungrouped
+  note: string                    // '' when absent, matching Workout.notes / SetLog.notes
+}
+
+export type DailyActionScope = 'daily' | 'restDay'
+
+export interface DailyAction extends SystemColumns {
+  title: string
+  detail: string
+  scope: DailyActionScope
+  sortOrder: number
+}
+
+export interface DailyActionLog extends SystemColumns {
+  actionId: string
+  date: string                    // 'YYYY-MM-DD' local
+  done: boolean
+}
+
