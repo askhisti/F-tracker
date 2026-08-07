@@ -32,6 +32,20 @@ const SIX_DAY_CYCLE: Routine[] = [
 
 const START = '2026-01-01'
 
+// Guards the DST-crossing cases below (E3). vite.config.ts pins
+// process.env.TZ to 'Europe/Berlin' precisely so those tests observe real
+// DST transitions on any machine or CI runner — but a pin is only as good
+// as its enforcement. Without this assertion, a runner that somehow escapes
+// the pin (e.g. a test host that ignores TZ, or a future refactor that
+// drops the pin) would silently make `new Date(y, m-1, d)` and
+// `Date.UTC(y, m-1, d)` byte-identical: the DST tests would keep passing,
+// but for the wrong reason — they'd have stopped discriminating naive
+// local-time code from the correct UTC-anchored implementation, with zero
+// warning that they'd gone vacuous. Fail loudly instead.
+it('the test runner is pinned to Europe/Berlin, or the DST-crossing tests below are meaningless', () => {
+  expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe('Europe/Berlin')
+})
+
 describe('todaysRoutine', () => {
   it('day 0 gives cycleDay 1', () => {
     const r = todaysRoutine(SIX_DAY_CYCLE, START, '2026-01-01')
