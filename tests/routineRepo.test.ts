@@ -277,3 +277,39 @@ describe('heaviestWeightForRoutine — ruling B (F1)', () => {
     expect(heaviestWeightForRoutine([], new Map([['barbell-bench-press', 140]]))).toBeNull()
   })
 })
+
+describe('listRoutineExercises — storage-boundary repair (Task 6 review round 3)', () => {
+  it('repairs a stored order that violates the section-grouping invariant, without writing the repair back', async () => {
+    const routineId = await saveRoutine(null, trainingFields, [])
+    const now = Date.now()
+
+    // Bypass `saveRoutine` entirely — insert rows directly, exactly as a
+    // future writer (e.g. a Google Sheets sync pull, per Plan 4) might,
+    // with a `sortOrder` that strands a blank-section entry after a named
+    // one. No current write path in this app can produce this state; the
+    // point of this test is that a read must still repair it if something
+    // else ever does.
+    await dbRef.routineExercises.bulkAdd([
+      {
+        id: 'violating-1', routineId, exerciseId: 'barbell-bench-press', sortOrder: 0,
+        targetSets: 3, repTarget: parseRepTarget('8-10'), section: 'Warm-up', note: '',
+        updatedAt: now, deleted: false,
+      },
+      {
+        id: 'violating-2', routineId, exerciseId: 'barbell-high-bar-squat', sortOrder: 1,
+        targetSets: 3, repTarget: parseRepTarget('6-8'), section: null, note: '',
+        updatedAt: now, deleted: false,
+      },
+    ])
+
+    const rows = await listRoutineExercises(routineId)
+    // Repaired: the blank-section entry (per spec §2.2) sorts ahead of
+    // the named "Warm-up" entry it was stored after.
+    expect(rows.map((r) => r.id)).toEqual(['violating-2', 'violating-1'])
+
+    // Never written back — a read must not silently mutate stored data.
+    // The raw stored `sortOrder` is untouched by the read above.
+    const raw = await dbRef.routineExercises.where('routineId').equals(routineId).sortBy('sortOrder')
+    expect(raw.map((r) => r.id)).toEqual(['violating-1', 'violating-2'])
+  })
+})

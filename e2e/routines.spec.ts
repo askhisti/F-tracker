@@ -13,6 +13,52 @@ function routineRow(page: Page, name: string) {
   return page.getByTestId('routine-item').filter({ hasText: name })
 }
 
+/**
+ * Writes a routine straight into IndexedDB via the raw browser API — no
+ * Dexie, no `saveRoutine`, no app code of any kind. This is deliberate:
+ * the point of the round-3 review finding is that the app's own guards
+ * (the edit screen's in-session checks, `saveRoutine`'s diff) can't
+ * protect against data that arrives some other way — which is exactly
+ * what a future Google Sheets sync pull would be (Plan 4). The stored
+ * `sortOrder` here strands a blank-section exercise after a named one,
+ * violating the section-grouping invariant before the screen ever opens.
+ */
+async function seedViolatingRoutine(page: Page) {
+  await page.evaluate(async () => {
+    const openDb = () => new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('fitness')
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+    const idb = await openDb()
+    const now = Date.now()
+    const routineId = 'e2e-round3-violating-routine'
+    await new Promise<void>((resolve, reject) => {
+      const tx = idb.transaction(['routines', 'routineExercises'], 'readwrite')
+      tx.objectStore('routines').put({
+        id: routineId, name: 'Round 3 Violating Routine', subtitle: null, kind: 'training',
+        estimatedMinutes: null, cycleDay: null, sortOrder: 999, updatedAt: now, deleted: false,
+      })
+      // "Warm-up" (a named section) stored FIRST, the blank-section squat
+      // stored SECOND — exactly the order the app itself can never
+      // produce, since `saveRoutine`/`listRoutineExercises` both repair it.
+      tx.objectStore('routineExercises').put({
+        id: 'e2e-round3-ex-1', routineId, exerciseId: 'barbell-bench-press', sortOrder: 0,
+        targetSets: 3, repTarget: { text: '8-10', low: 8, high: 10, unit: 'reps', perSide: false },
+        section: 'Warm-up', note: '', updatedAt: now, deleted: false,
+      })
+      tx.objectStore('routineExercises').put({
+        id: 'e2e-round3-ex-2', routineId, exerciseId: 'barbell-high-bar-squat', sortOrder: 1,
+        targetSets: 3, repTarget: { text: '6-8', low: 6, high: 8, unit: 'reps', perSide: false },
+        section: null, note: '', updatedAt: now, deleted: false,
+      })
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+    })
+    idb.close()
+  })
+}
+
 /** Same helper shape as e2e/navigation.spec.ts — logs one completed working
  *  set through the real UI so a routine's spine has genuine history behind it. */
 async function logAndFinishSession(page: Page, exerciseQuery: string, exerciseId: string, weightKg: number) {
@@ -354,6 +400,33 @@ test('round 2: move-up stays disabled for a single-member section sitting just a
   const eccentricStepDown = page.getByTestId('routine-exercise-item').filter({ hasText: 'Eccentric Step-Down' })
   await expect(eccentricStepDown).toHaveCount(1)
   await expect(eccentricStepDown.getByTestId('move-up')).toBeDisabled()
+})
+
+test('round 3: a routine loaded with a stored order that violates the invariant renders honestly anyway', async ({ page }) => {
+  // The three in-session guards (move, section-field edit, add-exercise)
+  // only ever see data that passed through them. This proves the fourth
+  // site — the load path itself — independently repairs data that never
+  // went through any of them, seeded directly into IndexedDB above.
+  await seedViolatingRoutine(page)
+  await page.reload() // fresh Dexie queries pick up the raw write; useLiveQuery alone would not
+
+  await page.getByTestId('tab-routines').click()
+  await routineRow(page, 'Round 3 Violating Routine').click()
+  await expect(page.getByTestId('routine-edit-screen')).toBeVisible()
+  await expect(page.getByTestId('routine-exercise-item')).toHaveCount(2)
+
+  const screen = page.getByTestId('routine-edit-screen')
+  await expect(screen.getByRole('heading', { level: 3, name: 'Warm-up', exact: true })).toHaveCount(1)
+  await expect(screen.getByRole('heading', { level: 3 })).toHaveCount(1) // nowhere else
+
+  // Repaired on load: the blank-section squat entry renders FIRST, ahead
+  // of "Warm-up" and its heading — never underneath it with no heading of
+  // its own, which is what the stored (unrepaired) order would produce.
+  const items = page.getByTestId('routine-exercise-item')
+  await expect(items.first()).toContainText('Barbell High-Bar Squat')
+  await expect(items.first().getByTestId('routine-exercise-section')).toHaveValue('')
+  await expect(items.last()).toContainText('Barbell Bench Press')
+  await expect(items.last().getByTestId('routine-exercise-section')).toHaveValue('Warm-up')
 })
 
 test('deleting a routine requires two steps and cancel backs out of it', async ({ page }) => {

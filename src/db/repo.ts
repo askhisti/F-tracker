@@ -3,6 +3,7 @@ import { SETTINGS_ID } from '../types'
 import type {
   AppSettings, NewSet, RepTarget, Routine, RoutineExercise, RoutineKind, SetLog, Workout,
 } from '../types'
+import { regroupBySection } from '../engines/routineSections'
 
 let db: FitnessDB = defaultDb
 export function setDb(next: FitnessDB) { db = next }
@@ -168,9 +169,27 @@ export async function getRoutine(id: string): Promise<Routine | undefined> {
   return r && !r.deleted ? r : undefined
 }
 
+/**
+ * Storage-boundary guarantee (Task 6 review round 3): every reader gets a
+ * section-grouping-honest order — every section's members contiguous,
+ * blank ("ungrouped") entries forming a single run at the head — no
+ * matter what the stored `sortOrder` says. `saveRoutine` is the only
+ * write path today and already enforces this, so no violating data
+ * exists yet. But it stops being hypothetical once Plan 4's Google
+ * Sheets sync can write a routine's exercises directly, bypassing this
+ * screen and `saveRoutine` both — the same class of gap the plan already
+ * records for `createWorkout`'s at-most-one-active guarantee being local
+ * only.
+ *
+ * Repair only, never a rewrite: `regroupBySection` is applied to what's
+ * returned, not written back. A read must never silently mutate stored
+ * data — if the repaired order should stick, that happens the ordinary
+ * way, by the caller saving.
+ */
 export async function listRoutineExercises(routineId: string): Promise<RoutineExercise[]> {
   const rows = await db.routineExercises.where('routineId').equals(routineId).toArray()
-  return rows.filter((e) => !e.deleted).sort((a, b) => a.sortOrder - b.sortOrder)
+  const sorted = rows.filter((e) => !e.deleted).sort((a, b) => a.sortOrder - b.sortOrder)
+  return regroupBySection(sorted)
 }
 
 /**

@@ -36,11 +36,18 @@
  *     already there.
  */
 
+/**
+ * `section` is `string | null` (not just `string`) so this module works
+ * directly against both representations in play: `RoutineExercise.section`
+ * (the stored shape, blank is `null`) and `RoutineEditScreen`'s draft shape
+ * (blank is `''`, an ordinary form value). A plain `string` already
+ * satisfies this structurally, so callers using either never need to map.
+ */
 export interface Sectioned {
-  section: string
+  section: string | null
 }
 
-const key = (section: string): string => section.trim()
+const key = (section: string | null): string => (section ?? '').trim()
 
 /** Swaps two positions without mutating the input — used to preview a
  *  prospective move before deciding whether to allow it. */

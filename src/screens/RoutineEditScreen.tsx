@@ -73,7 +73,15 @@ export function RoutineEditScreen({ routineId, onDone }: {
         setKind(routine.kind)
         setEstimatedMinutes(routine.estimatedMinutes === null ? '' : String(routine.estimatedMinutes))
       }
-      setExercises(rows.map((r) => ({
+      // Repaired on load (Task 6 review round 3), in memory only — never
+      // written back here. `listRoutineExercises` already guarantees this
+      // at the storage boundary, but this screen's own load path stays
+      // independently honest even if some future caller ever reaches
+      // `exercises` a different way (e.g. a raw query, or a sync writer
+      // that bypasses the repo layer entirely). A read must never silently
+      // mutate stored data — the repaired order only persists if the user
+      // goes on to Save.
+      setExercises(regroupBySection(rows.map((r) => ({
         draftKey: nextDraftKey(),
         dbId: r.id,
         exerciseId: r.exerciseId,
@@ -81,7 +89,7 @@ export function RoutineEditScreen({ routineId, onDone }: {
         repTargetText: r.repTarget.text,
         section: r.section ?? '',
         note: r.note,
-      })))
+      }))))
       setLoaded(true)
     }
 
