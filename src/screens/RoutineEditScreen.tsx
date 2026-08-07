@@ -93,11 +93,13 @@ export function RoutineEditScreen({ routineId, onDone }: {
 
   /**
    * Swaps two adjacent entries — but refuses the swap outright if it would
-   * split a named section's members into two runs (Task 6 review item 1,
-   * "route 1"). A contiguity-breaking swap isn't undone after the fact; it
-   * never happens, so the render is never even transiently wrong. This is
-   * why the buttons below are disabled (not just at the list's ends) using
-   * the same check, rather than a silent no-op click.
+   * violate the section-grouping invariant (Task 6 review item 1, "route
+   * 1"): every section's entries, blank included, must stay a single
+   * contiguous run, and the blank run — if any — must stay first. A
+   * violating swap isn't undone after the fact; it never happens, so the
+   * render is never even transiently wrong. This is why the buttons below
+   * are disabled (not just at the list's ends) using the same check,
+   * rather than a silent no-op click.
    */
   const move = (index: number, dir: -1 | 1) => {
     const target = index + dir
@@ -114,7 +116,9 @@ export function RoutineEditScreen({ routineId, onDone }: {
    * interleaving into the middle of their run. Only a full, exact match
    * relocates anything — a partial in-progress value ("Kne...") is its own
    * distinct key, so normal typing does not jump around underneath the
-   * user's cursor.
+   * user's cursor. Also restores the blank run to the front if the edit
+   * left it (or part of it) elsewhere — e.g. clearing a section back to
+   * blank on an entry that now sits after some other named section.
    */
   const updateExercise = (draftKey: string, patch: Partial<ExerciseDraft>) => {
     setExercises((prev) => {
@@ -127,9 +131,17 @@ export function RoutineEditScreen({ routineId, onDone }: {
     setExercises((prev) => prev.filter((e) => e.draftKey !== draftKey))
   }
 
+  /**
+   * A newly added exercise always starts blank (no section chosen yet).
+   * Appending it unconditionally would land it after any existing named
+   * sections at the tail of the array — exactly the "blank run must be
+   * first" half of the invariant, broken by the one call site that
+   * introduces a blank value without going through `updateExercise`. So
+   * this regroups too, the same as a section-field edit does.
+   */
   const addExercise = (exerciseId: string) => {
     setPicking(false)
-    setExercises((prev) => [...prev, {
+    setExercises((prev) => regroupBySection([...prev, {
       draftKey: nextDraftKey(),
       dbId: null,
       exerciseId,
@@ -137,7 +149,7 @@ export function RoutineEditScreen({ routineId, onDone }: {
       repTargetText: '',
       section: '',
       note: '',
-    }])
+    }]))
   }
 
   const canSave = name.trim() !== '' && !saving

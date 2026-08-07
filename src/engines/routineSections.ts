@@ -7,20 +7,33 @@
  *
  * The invariant: no entry may ever render under a heading whose `section`
  * it does not have, and a named section must never print its heading more
- * than once. Two edits can otherwise break it — reordering via move-up/
- * move-down, and typing a section name into an entry that lands it between
- * two other same-named entries it isn't actually grouped with — so both are
- * closed by the same rule, applied at the point of each edit rather than
- * patched up only in rendering:
+ * than once. That invariant covers the ungrouped run too, not just named
+ * sections — an entry with a blank `section` that isn't part of the single
+ * run at the very head of the list would render with no heading of its
+ * own (blank sections never get heading text) and so would visually read
+ * as belonging to whatever named section precedes it, even though it does
+ * not have that section. Spec §2.2 says the same thing positionally: "the
+ * ungrouped run first".
+ *
+ * So there are two rules, both enforced together:
+ *   1. Every section value's entries — blank included — form exactly one
+ *      contiguous run.
+ *   2. The blank run, if any exists, is the first run.
+ *
+ * Three edits can otherwise break this — reordering via move-up/move-down,
+ * typing a section name into an entry that lands it between two other
+ * same-named entries it isn't actually grouped with, and (found while
+ * fixing the second of those) adding a new exercise, which always starts
+ * blank and would otherwise land at the tail after any existing named
+ * sections. All three are closed the same way, applied at the point of
+ * each edit rather than patched up only in rendering:
  *
  *   - `isContiguousBySection` refuses a prospective reorder that would
- *     split a named section's members into two runs.
- *   - `regroupBySection` repairs a direct `section` edit by stably moving
- *     same-named entries back together.
- *
- * An ungrouped entry (`section` blank) is deliberately exempt from the
- * contiguity check: spec §2.2 treats the ungrouped run as "not a group",
- * so there is no heading text it could ever duplicate.
+ *     violate either rule.
+ *   - `regroupBySection` repairs a direct `section` edit (or a new
+ *     exercise being appended) by stably moving same-key entries back
+ *     together, and hoisting the blank run to the front if it isn't
+ *     already there.
  */
 
 export interface Sectioned {
@@ -40,34 +53,44 @@ export function swapAt<T>(list: readonly T[], a: number, b: number): T[] {
 }
 
 /**
- * True when every non-blank `section` value's entries form a single
- * contiguous run. A list failing this can never render its groups
- * honestly: the named section would need to print its heading more than
- * once, and whatever sits between the two prints would visually read as
- * belonging to it despite not carrying that section.
+ * True when every `section` value's entries — blank included — form a
+ * single contiguous run, AND the blank run (if one exists) is the first
+ * run in the list. A list failing either half can never render its
+ * groups honestly: a repeated named section would need to print its
+ * heading more than once, and a blank entry stranded after some named
+ * section would render with no heading of its own and so read as
+ * belonging to that section despite not carrying it.
  */
 export function isContiguousBySection<T extends Sectioned>(list: readonly T[]): boolean {
   const seen = new Set<string>()
-  let prevKey = ''
+  let prevKey: string | null = null
   for (const item of list) {
     const k = key(item.section)
-    if (k !== '' && k !== prevKey && seen.has(k)) return false
-    if (k !== '') seen.add(k)
+    if (k !== prevKey && seen.has(k)) return false
+    seen.add(k)
     prevKey = k
   }
+
+  const hasBlank = list.some((item) => key(item.section) === '')
+  if (hasBlank && key(list[0]!.section) !== '') return false
+
   return true
 }
 
 /**
  * Stably regroups entries so every `section` value's members become
- * contiguous: each distinct section (in first-occurrence order) becomes
- * one block, members keeping their original relative order within it.
- * Blank sections form their own block the same way.
+ * contiguous, with the blank ("ungrouped") bucket always placed first —
+ * per spec §2.2 — regardless of where it first appeared in the input.
+ * Every other distinct section (in first-occurrence order) becomes one
+ * block after it, members keeping their original relative order within
+ * their block.
  *
- * Applied right after a `section` field edit — typing an existing
- * section's exact name into an entry elsewhere in the list would
- * otherwise interleave it into that section's run without moving it
- * there, breaking the contiguity invariant from the read side.
+ * Applied after any edit that can introduce a blank or duplicate a named
+ * key in the wrong place: a `section` field edit (typing an existing
+ * section's exact name into an entry elsewhere would otherwise interleave
+ * it into that section's run without moving it there) and adding a new
+ * exercise (which always starts blank, and would otherwise land after any
+ * existing named sections at the tail of the array).
  */
 export function regroupBySection<T extends Sectioned>(list: readonly T[]): T[] {
   const order: string[] = []
@@ -80,6 +103,13 @@ export function regroupBySection<T extends Sectioned>(list: readonly T[]): T[] {
     }
     buckets.get(k)!.push(item)
   }
+
+  const blankIndex = order.indexOf('')
+  if (blankIndex > 0) {
+    order.splice(blankIndex, 1)
+    order.unshift('')
+  }
+
   return order.flatMap((k) => buckets.get(k)!)
 }
 
@@ -89,8 +119,11 @@ export function regroupBySection<T extends Sectioned>(list: readonly T[]): T[] {
  * section's run begins; a blank section never gets heading text at all
  * (an ungrouped run reads as "first and separate", not a named group).
  *
- * Assumes `isContiguousBySection(list)` holds — under that precondition a
- * named section's heading can only ever be emitted once.
+ * Assumes `isContiguousBySection(list)` holds — under that precondition
+ * every entry that renders with no heading is guaranteed to share its
+ * section with whatever heading (or lack of one, for the blank run)
+ * precedes it, so it can never be mistaken for belonging to a section it
+ * does not have.
  */
 export function sectionHeadings<T extends Sectioned>(list: readonly T[]): (string | null)[] {
   const out: (string | null)[] = []

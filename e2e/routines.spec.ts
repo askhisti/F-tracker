@@ -293,6 +293,69 @@ test('typing a distant section\'s exact name relocates the entry there instead o
     .toHaveValue('10 each side') // Dead Bug
 })
 
+test('round 2: typing a section name into the first of two blank exercises does not leave the second reading as part of it', async ({ page }) => {
+  // Exact reproduction of the review's route-1 finding: a fresh routine,
+  // two blank exercises, "Warm-up" typed into the FIRST one's section.
+  // The duplicate-heading half of the original bug was fixed in round 1,
+  // but this — a blank entry stranded after a named run, rendering with
+  // no heading of its own and reading as part of that section — was not.
+  await page.getByTestId('new-routine').click()
+  await page.getByTestId('routine-name').fill('Round 2 Route 1 Check')
+
+  await page.getByTestId('add-routine-exercise').click()
+  await page.getByTestId('exercise-search').fill('bench')
+  await page.getByTestId('exercise-option-barbell-bench-press').click()
+
+  await page.getByTestId('add-routine-exercise').click()
+  await page.getByTestId('exercise-search').fill('squat')
+  await page.getByTestId('exercise-option-barbell-high-bar-squat').click()
+
+  await expect(page.getByTestId('routine-exercise-item')).toHaveCount(2)
+  const benchItem = page.getByTestId('routine-exercise-item').filter({ hasText: 'Barbell Bench Press' })
+  const squatItem = page.getByTestId('routine-exercise-item').filter({ hasText: 'Barbell High-Bar Squat' })
+  await expect(benchItem).toHaveCount(1)
+  await expect(squatItem).toHaveCount(1)
+
+  await benchItem.getByTestId('routine-exercise-section').fill('Warm-up')
+
+  const screen = page.getByTestId('routine-edit-screen')
+  await expect(screen.getByRole('heading', { level: 3, name: 'Warm-up', exact: true })).toHaveCount(1)
+  await expect(screen.getByRole('heading', { level: 3 })).toHaveCount(1) // no heading anywhere else
+
+  // Spec §2.2: the ungrouped run comes first. The still-blank squat entry
+  // must sit BEFORE "Warm-up" in the DOM — i.e. before the one heading on
+  // the screen, with no heading of its own — not after it, where it would
+  // read as one of Warm-up's members despite carrying no section at all.
+  const items = page.getByTestId('routine-exercise-item')
+  await expect(items).toHaveCount(2)
+  await expect(items.first()).toContainText('Barbell High-Bar Squat')
+  await expect(items.first().getByTestId('routine-exercise-section')).toHaveValue('')
+  await expect(items.last()).toContainText('Barbell Bench Press')
+  await expect(items.last().getByTestId('routine-exercise-section')).toHaveValue('Warm-up')
+})
+
+test('round 2: move-up stays disabled for a single-member section sitting just above the blank run', async ({ page }) => {
+  // Reproduction of the review's route-2 finding: clearing two of "Knee
+  // Prehab"'s three members leaves the third as a single-member section
+  // regrouped to sit just above the (now larger) ungrouped run. The old
+  // (blank-exempt) rule never blocked walking that lone member upward past
+  // the blanks one swap at a time; it must be blocked on the very first step.
+  await routineRow(page, 'Lower A').click()
+  await expect(page.getByTestId('routine-exercise-item')).toHaveCount(9)
+
+  const terminal = page.getByTestId('routine-exercise-item').filter({ hasText: 'Terminal Knee Extension' })
+  const clamshells = page.getByTestId('routine-exercise-item').filter({ hasText: 'Clamshells with Band' })
+  await terminal.getByTestId('routine-exercise-section').fill('')
+  await clamshells.getByTestId('routine-exercise-section').fill('')
+
+  const screen = page.getByTestId('routine-edit-screen')
+  await expect(screen.getByRole('heading', { level: 3, name: 'Knee Prehab', exact: true })).toHaveCount(1)
+
+  const eccentricStepDown = page.getByTestId('routine-exercise-item').filter({ hasText: 'Eccentric Step-Down' })
+  await expect(eccentricStepDown).toHaveCount(1)
+  await expect(eccentricStepDown.getByTestId('move-up')).toBeDisabled()
+})
+
 test('deleting a routine requires two steps and cancel backs out of it', async ({ page }) => {
   // Create a throwaway routine rather than deleting seeded content, so this
   // test doesn't entangle with the seed's fixed six-routine invariant.
