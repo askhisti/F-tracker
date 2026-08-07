@@ -4,7 +4,9 @@ import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
 import { Button } from '../components/Button'
 import { Row } from '../components/Row'
-import { heaviestWeightByExercise, listRoutineExercises, listRoutines } from '../db/repo'
+import {
+  heaviestWeightByExercise, heaviestWeightForRoutine, listRoutineExercises, listRoutines,
+} from '../db/repo'
 import { loadTier, type LoadTier } from '../engines/load'
 import type { Routine } from '../types'
 
@@ -28,11 +30,7 @@ async function loadRoutineRows(): Promise<RoutineRow[]> {
   return Promise.all(
     routines.map(async (routine) => {
       const exercises = await listRoutineExercises(routine.id)
-      let heaviest: number | null = null
-      for (const ex of exercises) {
-        const w = weights.get(ex.exerciseId)
-        if (w !== undefined && (heaviest === null || w > heaviest)) heaviest = w
-      }
+      const heaviest = heaviestWeightForRoutine(exercises, weights)
       return { routine, tier: heaviest === null ? null : loadTier(heaviest) }
     }),
   )

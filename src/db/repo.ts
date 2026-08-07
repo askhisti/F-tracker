@@ -316,3 +316,24 @@ export async function heaviestWeightByExercise(): Promise<Map<string, number>> {
   }
   return map
 }
+
+/**
+ * Ruling B's exact reduction (F1): a routine's own heaviest logged weight,
+ * restricted to its own exercises — never another routine's, never an
+ * aggregate. Pure and synchronous (both inputs are already in hand by the
+ * time a screen needs this) so it has direct unit coverage independent of
+ * fake-indexeddb, rather than living only as private logic inside
+ * `RoutinesScreen`, which is how a wrong mapping could previously have
+ * shipped with only a "does a spine render" test to catch it.
+ */
+export function heaviestWeightForRoutine(
+  exercises: readonly Pick<RoutineExercise, 'exerciseId'>[],
+  weights: ReadonlyMap<string, number>,
+): number | null {
+  let heaviest: number | null = null
+  for (const ex of exercises) {
+    const w = weights.get(ex.exerciseId)
+    if (w !== undefined && (heaviest === null || w > heaviest)) heaviest = w
+  }
+  return heaviest
+}

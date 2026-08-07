@@ -91,6 +91,16 @@
   color: var(--action-text);
 }
 
+/* `.segmented` clips to its own border radius, which would otherwise clip
+   the shared focus-visible outline drawn 2px outside the border box (it's
+   drawn entirely inside the now-hidden overflow). Pull it back inside
+   instead of losing it — the same trap Row.module.css already documents
+   and solves the same way. */
+.segment:focus-visible,
+.segmentActive:focus-visible {
+  outline-offset: -2px;
+}
+
 .sectionTitle {
   color: var(--text);
   font-size: var(--text-l);
@@ -131,6 +141,15 @@
 }
 
 .exerciseName {
+  /* Without `min-width: 0` a flex item's floor is its content's min-content
+     width — the whole un-wrapped name — which can force `.exerciseHead`
+     wider than the 480px column against the move buttons' fixed width
+     (longer seeded names, e.g. in Lower B, are the case that actually hits
+     this; a short name like "Dips" never would). `overflow-wrap` lets a
+     genuinely unbreakable name wrap instead of forcing a scrollbar. */
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--text);
   font-size: var(--text-m);
   font-weight: 700;
@@ -156,4 +175,24 @@
 .confirmRow {
   display: flex;
   gap: var(--space-3);
+}
+
+.dangerLabel {
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.dangerCopy {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  margin: var(--space-2) 0 var(--space-4);
+}
+
+/* Plain --text-dim, matching Settings' own error copy — this is a status
+   message, not a load, so it is never tinted. */
+.errorText {
+  color: var(--text-dim);
+  font-size: var(--text-s);
 }

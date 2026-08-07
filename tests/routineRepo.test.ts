@@ -4,7 +4,7 @@ import { FitnessDB } from '../src/db/schema'
 import {
   setDb, addSet, createWorkout,
   listRoutines, getRoutine, listRoutineExercises, saveRoutine, softDeleteRoutine,
-  heaviestWeightByExercise,
+  heaviestWeightByExercise, heaviestWeightForRoutine,
   type RoutineExerciseInput,
 } from '../src/db/repo'
 import { parseRepTarget } from '../src/engines/repTarget'
@@ -126,13 +126,20 @@ describe('saveRoutine — update', () => {
       exerciseInput({ exerciseId: 'barbell-high-bar-squat' }),
       exerciseInput({ exerciseId: 'barbell-bench-press' }),
     ])
-    const [kept] = await listRoutineExercises(id)
+    const [kept, dropped] = await listRoutineExercises(id)
     await saveRoutine(id, trainingFields, [
       exerciseInput({ id: kept!.id, exerciseId: kept!.exerciseId }),
     ])
     const rows = await listRoutineExercises(id)
     expect(rows).toHaveLength(1)
     expect(rows[0]!.id).toBe(kept!.id)
+
+    // `listRoutineExercises` filters `deleted` in memory, so a length
+    // assertion against it alone would pass identically for a hard delete.
+    // Read the row back directly to prove it still exists, marked deleted.
+    const raw = await dbRef.routineExercises.get(dropped!.id)
+    expect(raw).toBeDefined()
+    expect(raw?.deleted).toBe(true)
   })
 
   it('re-numbers sortOrder to match the new array order after a reorder', async () => {
@@ -169,10 +176,19 @@ describe('softDeleteRoutine', () => {
     expect(raw?.deleted).toBe(true)
   })
 
-  it('cascades to soft-delete the routine\'s exercise rows', async () => {
+  it('cascades to soft-delete the routine\'s exercise rows, not hard-delete them', async () => {
     const id = await saveRoutine(null, trainingFields, [exerciseInput(), exerciseInput()])
+    const [first, second] = await listRoutineExercises(id)
     await softDeleteRoutine(id)
     expect(await listRoutineExercises(id)).toHaveLength(0)
+
+    // As above: prove the rows still exist rather than trusting the
+    // in-memory-filtered read, which would pass identically for a hard delete.
+    for (const row of [first, second]) {
+      const raw = await dbRef.routineExercises.get(row!.id)
+      expect(raw).toBeDefined()
+      expect(raw?.deleted).toBe(true)
+    }
   })
 
   it('does not resurrect a deleted routine on a later save-free read', async () => {
@@ -231,5 +247,33 @@ describe('heaviestWeightByExercise', () => {
     expect(map.has('barbell-bench-press')).toBe(false)
     expect(map.has('forearm-plank')).toBe(false)
     expect(map.has('bodyweight-dip')).toBe(false)
+  })
+})
+
+describe('heaviestWeightForRoutine — ruling B (F1)', () => {
+  it('returns null when none of the routine\'s exercises have history', () => {
+    const weights = new Map([['some-other-exercise', 200]])
+    const result = heaviestWeightForRoutine(
+      [{ exerciseId: 'barbell-high-bar-squat' }, { exerciseId: 'barbell-bench-press' }],
+      weights,
+    )
+    expect(result).toBeNull()
+  })
+
+  it('returns the single heaviest weight across the routine\'s own exercises only', () => {
+    const weights = new Map([
+      ['barbell-high-bar-squat', 140],
+      ['barbell-bench-press', 100],
+      ['barbell-deadlift', 180], // a heavier lift, but not one of this routine's exercises
+    ])
+    const result = heaviestWeightForRoutine(
+      [{ exerciseId: 'barbell-high-bar-squat' }, { exerciseId: 'barbell-bench-press' }],
+      weights,
+    )
+    expect(result).toBe(140)
+  })
+
+  it('ignores an empty exercise list (e.g. a rest routine) and returns null', () => {
+    expect(heaviestWeightForRoutine([], new Map([['barbell-bench-press', 140]]))).toBeNull()
   })
 })

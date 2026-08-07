@@ -8,6 +8,7 @@ import {
 } from '../db/repo'
 import type { RoutineExerciseInput } from '../db/repo'
 import { parseRepTarget } from '../engines/repTarget'
+import { isContiguousBySection, regroupBySection, sectionHeadings, swapAt } from '../engines/routineSections'
 import { exerciseById } from '../lib/exercises'
 import type { RoutineKind } from '../types'
 import styles from './RoutineEditScreen.module.css'
@@ -36,7 +37,7 @@ interface ExerciseDraft {
 let draftKeySeq = 0
 const nextDraftKey = () => `draft-${draftKeySeq++}`
 
-type DeleteState = 'idle' | 'confirming'
+type DeleteState = 'idle' | 'confirming' | 'deleting' | 'error'
 
 export function RoutineEditScreen({ routineId, onDone }: {
   /** null means creating a brand-new routine with an empty draft. */
@@ -52,6 +53,7 @@ export function RoutineEditScreen({ routineId, onDone }: {
   const [picking, setPicking] = useState(false)
   const [deleteState, setDeleteState] = useState<DeleteState>('idle')
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState(false)
 
   useEffect(() => {
     if (routineId === null) return
@@ -89,20 +91,36 @@ export function RoutineEditScreen({ routineId, onDone }: {
 
   if (!loaded) return null
 
+  /**
+   * Swaps two adjacent entries — but refuses the swap outright if it would
+   * split a named section's members into two runs (Task 6 review item 1,
+   * "route 1"). A contiguity-breaking swap isn't undone after the fact; it
+   * never happens, so the render is never even transiently wrong. This is
+   * why the buttons below are disabled (not just at the list's ends) using
+   * the same check, rather than a silent no-op click.
+   */
   const move = (index: number, dir: -1 | 1) => {
     const target = index + dir
     if (target < 0 || target >= exercises.length) return
-    setExercises((prev) => {
-      const next = [...prev]
-      const tmp = next[index]!
-      next[index] = next[target]!
-      next[target] = tmp
-      return next
-    })
+    const next = swapAt(exercises, index, target)
+    if (!isContiguousBySection(next)) return
+    setExercises(next)
   }
 
+  /**
+   * Regroups after a `section` edit ("route 2" of the same review item):
+   * typing an existing section's exact name into an entry elsewhere in the
+   * list moves it to sit with that section's other members instead of
+   * interleaving into the middle of their run. Only a full, exact match
+   * relocates anything — a partial in-progress value ("Kne...") is its own
+   * distinct key, so normal typing does not jump around underneath the
+   * user's cursor.
+   */
   const updateExercise = (draftKey: string, patch: Partial<ExerciseDraft>) => {
-    setExercises((prev) => prev.map((e) => (e.draftKey === draftKey ? { ...e, ...patch } : e)))
+    setExercises((prev) => {
+      const updated = prev.map((e) => (e.draftKey === draftKey ? { ...e, ...patch } : e))
+      return 'section' in patch ? regroupBySection(updated) : updated
+    })
   }
 
   const removeExercise = (draftKey: string) => {
@@ -126,6 +144,7 @@ export function RoutineEditScreen({ routineId, onDone }: {
 
   const handleSave = async () => {
     setSaving(true)
+    setSaveError(false)
     try {
       const minutes = estimatedMinutes.trim() === '' ? NaN : Number(estimatedMinutes)
       const estimatedMinutesValue = Number.isFinite(minutes) && minutes > 0 ? Math.round(minutes) : null
@@ -153,6 +172,11 @@ export function RoutineEditScreen({ routineId, onDone }: {
         exerciseInputs,
       )
       onDone()
+    } catch {
+      // A rejected write must not vanish as an unhandled promise rejection
+      // (the same class of bug fixed in main.tsx) — the user taps Save,
+      // nothing happens, and the draft is silently unsaved with no cue.
+      setSaveError(true)
     } finally {
       setSaving(false)
     }
@@ -160,21 +184,21 @@ export function RoutineEditScreen({ routineId, onDone }: {
 
   const handleConfirmDelete = async () => {
     if (routineId === null) return
-    await softDeleteRoutine(routineId)
-    onDone()
+    setDeleteState('deleting')
+    try {
+      await softDeleteRoutine(routineId)
+      onDone()
+    } catch {
+      setDeleteState('error')
+    }
   }
 
-  // Group consecutive entries by section, per spec §2.2. This only renders
-  // a heading when the section value actually changes — an ungrouped run
-  // (section === null) gets no heading, which is what keeps it reading as
-  // "first and separate" rather than a group of its own.
-  let lastSection: string | null | undefined
-  const rendered = exercises.map((ex, index) => {
-    const section = ex.section.trim() === '' ? null : ex.section.trim()
-    const showHeading = section !== lastSection
-    lastSection = section
-    return { ex, index, section, showHeading }
-  })
+  // Group consecutive entries by section, per spec §2.2, via the shared
+  // engine so the contiguity invariant (a section renders exactly once,
+  // and only entries that actually carry it) is enforced by construction —
+  // see engines/routineSections.ts and the Task 6 review fix for why this
+  // used to be computed inline here and got it wrong.
+  const headings = sectionHeadings(exercises)
 
   return (
     <div data-testid="routine-edit-screen" className={styles.screen}>
@@ -247,12 +271,20 @@ export function RoutineEditScreen({ routineId, onDone }: {
             <h2 className={styles.sectionTitle}>Exercises</h2>
 
             <ul className={styles.exerciseList}>
-              {rendered.map(({ ex, index, section, showHeading }) => {
+              {exercises.map((ex, index) => {
                 const label = exerciseById(ex.exerciseId)?.name ?? ex.exerciseId
+                const heading = headings[index]!
+                // Disabled not just at the list's ends, but wherever the
+                // swap would split a named section's run (Task 6 review
+                // item 1) — the button being clickable is itself a promise
+                // that clicking it can't corrupt the grouping.
+                const upDisabled = index === 0 || !isContiguousBySection(swapAt(exercises, index, index - 1))
+                const downDisabled = index === exercises.length - 1
+                  || !isContiguousBySection(swapAt(exercises, index, index + 1))
                 return (
                   <li key={ex.draftKey}>
-                    {showHeading && section !== null && (
-                      <h3 className={styles.groupHeading}>{section}</h3>
+                    {heading !== null && (
+                      <h3 className={styles.groupHeading}>{heading}</h3>
                     )}
                     <div data-testid="routine-exercise-item" className={styles.exerciseItem}>
                       <div className={styles.exerciseHead}>
@@ -261,7 +293,7 @@ export function RoutineEditScreen({ routineId, onDone }: {
                           <Button
                             testId="move-up"
                             variant="quiet"
-                            disabled={index === 0}
+                            disabled={upDisabled}
                             ariaLabel={`Move ${label} up`}
                             onClick={() => move(index, -1)}
                           >
@@ -270,7 +302,7 @@ export function RoutineEditScreen({ routineId, onDone }: {
                           <Button
                             testId="move-down"
                             variant="quiet"
-                            disabled={index === exercises.length - 1}
+                            disabled={downDisabled}
                             ariaLabel={`Move ${label} down`}
                             onClick={() => move(index, 1)}
                           >
@@ -354,24 +386,55 @@ export function RoutineEditScreen({ routineId, onDone }: {
           <Button testId="cancel-routine-edit" variant="quiet" fullWidth onClick={onDone}>
             Cancel
           </Button>
+          {saveError && (
+            <p className={styles.errorText}>Could not save this routine. Nothing was lost — try again.</p>
+          )}
         </div>
 
         {routineId !== null && (
           <Card muted>
+            <p className={styles.dangerLabel}>Danger zone</p>
+            <p className={styles.dangerCopy}>
+              Deleting marks this routine and its exercises as deleted. This cannot be undone from the app.
+            </p>
+
             {deleteState === 'idle' && (
               <Button testId="delete-routine" variant="quiet" onClick={() => setDeleteState('confirming')}>
                 Delete routine
               </Button>
             )}
-            {deleteState === 'confirming' && (
+
+            {(deleteState === 'confirming' || deleteState === 'deleting') && (
               <div className={styles.confirmRow}>
-                <Button testId="confirm-delete-routine" variant="quiet" onClick={() => void handleConfirmDelete()}>
-                  Delete routine
+                {/*
+                  A different label at a different position from the idle
+                  trigger above (Task 6 review item 7) — "Delete routine" and
+                  "Delete permanently" never occupy the same rectangle, so a
+                  reflexive double-tap on the same spot can't both open and
+                  confirm the delete. Mirrors Settings' own
+                  "Delete all data" -> "Delete everything" relabelling.
+                */}
+                <Button
+                  testId="confirm-delete-routine"
+                  variant="quiet"
+                  disabled={deleteState === 'deleting'}
+                  onClick={() => void handleConfirmDelete()}
+                >
+                  Delete permanently
                 </Button>
-                <Button testId="cancel-delete-routine" variant="quiet" onClick={() => setDeleteState('idle')}>
+                <Button
+                  testId="cancel-delete-routine"
+                  variant="quiet"
+                  disabled={deleteState === 'deleting'}
+                  onClick={() => setDeleteState('idle')}
+                >
                   Cancel
                 </Button>
               </div>
+            )}
+
+            {deleteState === 'error' && (
+              <p className={styles.errorText}>Could not delete this routine. Try again.</p>
             )}
           </Card>
         )}

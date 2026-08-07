@@ -92,6 +92,58 @@ test('the load spine renders with real geometry once history exists, and only on
   await expect(upperA.locator('[aria-hidden="true"]')).toHaveCount(0)
 })
 
+test('the Kind control has a visible, non-clipped focus ring when tabbed to', async ({ page }) => {
+  await page.getByTestId('new-routine').click()
+  await expect(page.getByTestId('routine-edit-screen')).toBeVisible()
+
+  // Reach it via real keyboard navigation, not `.focus()` — a
+  // script-triggered focus does not reliably match `:focus-visible` in
+  // Chromium, which would make this test pass even if the fix were
+  // reverted (a false negative for the exact regression it's guarding).
+  await page.getByTestId('routine-subtitle').click()
+  await page.keyboard.press('Tab')
+  const training = page.getByTestId('routine-kind-training')
+  await expect(training).toBeFocused()
+
+  // `.segmented` clips to its own border radius (`overflow: hidden`), and
+  // the global focus ring (base.css) is drawn with a *positive*
+  // `outline-offset: 2px` by default — entirely in the clipped-away region,
+  // so a segment with no override renders no visible ring at all despite
+  // `outline-width`/`outline-color` both being genuinely set. The fix pulls
+  // it inside with a negative offset (the same trick `Row.module.css`
+  // already uses) — assert that computed value directly, not just that
+  // *an* outline rule matched.
+  const outline = await training.evaluate((el) => {
+    const s = getComputedStyle(el)
+    return { width: s.outlineWidth, style: s.outlineStyle, offset: s.outlineOffset }
+  })
+  expect(outline.width).not.toBe('0px')
+  expect(outline.style).not.toBe('none')
+  expect(parseFloat(outline.offset)).toBeLessThan(0)
+})
+
+test("different routines' spines are tinted by their own heaviest logged weight, not just any weight", async ({ page }) => {
+  // Ruling B (F1): a routine's tier comes from ITS OWN exercises' history
+  // only. Logging a much heavier squat (Lower A) than bench (Upper A)
+  // should produce two visibly different tiers — a bug that mapped every
+  // routine to the same tier (e.g. always returning 'none') would still
+  // pass a test that only checks a spine renders, not what colour it is.
+  await logAndFinishSession(page, 'squat', 'barbell-high-bar-squat', 140) // -> t25 (heaviest tier)
+  await logAndFinishSession(page, 'bench', 'barbell-bench-press', 40)     // -> t10 (a lighter tier)
+
+  await expect(page.getByTestId('routine-item')).toHaveCount(6)
+  const lowerASpine = routineRow(page, 'Lower A').locator('[aria-hidden="true"]')
+  const upperASpine = routineRow(page, 'Upper A').locator('[aria-hidden="true"]')
+  await expect(lowerASpine).toBeVisible()
+  await expect(upperASpine).toBeVisible()
+
+  const [lowerColor, upperColor] = await Promise.all([
+    lowerASpine.evaluate((el) => getComputedStyle(el).backgroundColor),
+    upperASpine.evaluate((el) => getComputedStyle(el).backgroundColor),
+  ])
+  expect(lowerColor).not.toBe(upperColor)
+})
+
 test('creating a routine opens the edit screen and the saved routine appears in the list', async ({ page }) => {
   await page.getByTestId('new-routine').click()
   await expect(page.getByTestId('routine-edit-screen')).toBeVisible()
@@ -178,6 +230,69 @@ test('the first exercise cannot move up and the last cannot move down', async ({
   await expect(last.getByTestId('move-down')).toBeDisabled()
 })
 
+test('exercise sections render as headings exactly once each, and the ungrouped run has none', async ({ page }) => {
+  // Lower A: 4 ungrouped, then "Knee Prehab" (3), then "Core" (2) — spec §2.2.
+  await routineRow(page, 'Lower A').click()
+  await expect(page.getByTestId('routine-exercise-item')).toHaveCount(9)
+
+  const screen = page.getByTestId('routine-edit-screen')
+  await expect(screen.getByRole('heading', { level: 3, name: 'Knee Prehab', exact: true })).toHaveCount(1)
+  await expect(screen.getByRole('heading', { level: 3, name: 'Core', exact: true })).toHaveCount(1)
+  // The four ungrouped entries at the top get no heading text at all —
+  // only these two named ones exist anywhere on the screen.
+  await expect(screen.getByRole('heading', { level: 3 })).toHaveCount(2)
+})
+
+test('move-up is disabled where it would split a section\'s run, closing the reorder route to the section-grouping bug', async ({ page }) => {
+  // Eccentric Step-Down is Lower A's 5th slot (index 4) — the first member
+  // of "Knee Prehab". Moving it up would swap it with the ungrouped Walking
+  // Lunge, interleaving an ungrouped entry into the middle of that run and
+  // making "Knee Prehab" print twice — the exact bug this closes.
+  await routineRow(page, 'Lower A').click()
+  await expect(page.getByTestId('routine-exercise-item')).toHaveCount(9)
+
+  const eccentricStepDown = page.getByTestId('routine-exercise-item').nth(4)
+  await expect(eccentricStepDown.getByTestId('routine-exercise-reps')).toHaveValue('12 each leg')
+  await expect(eccentricStepDown.getByTestId('move-up')).toBeDisabled()
+
+  // Reordering within the same section is still allowed — the invariant is
+  // about contiguity, not about freezing the whole list.
+  const terminalKneeExtension = page.getByTestId('routine-exercise-item').nth(5)
+  await expect(terminalKneeExtension.getByTestId('move-up')).toBeEnabled()
+  await terminalKneeExtension.getByTestId('move-up').click()
+  await expect(page.getByTestId('routine-exercise-item').nth(4).getByTestId('routine-exercise-reps'))
+    .toHaveValue('20 each leg') // Terminal Knee Extension, now first in the section
+
+  const screen = page.getByTestId('routine-edit-screen')
+  await expect(screen.getByRole('heading', { level: 3, name: 'Knee Prehab', exact: true })).toHaveCount(1)
+})
+
+test('typing a distant section\'s exact name relocates the entry there instead of splitting that section in two', async ({ page }) => {
+  await routineRow(page, 'Lower A').click()
+  await expect(page.getByTestId('routine-exercise-item')).toHaveCount(9)
+
+  // Plank is Lower A's last slot (index 8, "Core", alongside Dead Bug at
+  // index 7). Renaming it to "Knee Prehab" — a section three slots away,
+  // not adjacent to it — is the review's "second route": a direct field
+  // edit that, without regrouping, would leave "Knee Prehab" split by
+  // "Core" sitting in between.
+  const plank = page.getByTestId('routine-exercise-item').nth(8)
+  await expect(plank.getByTestId('routine-exercise-reps')).toHaveValue('45 sec')
+  await plank.getByTestId('routine-exercise-section').fill('Knee Prehab')
+
+  const screen = page.getByTestId('routine-edit-screen')
+  await expect(screen.getByRole('heading', { level: 3, name: 'Knee Prehab', exact: true })).toHaveCount(1)
+  await expect(screen.getByRole('heading', { level: 3, name: 'Core', exact: true })).toHaveCount(1)
+  await expect(screen.getByRole('heading', { level: 3 })).toHaveCount(2) // never printed twice
+
+  // Plank (renamed) now sits with its new section's other members; Dead
+  // Bug (still "Core", now the section's only member) ends up last.
+  await expect(page.getByTestId('routine-exercise-item').nth(7).getByTestId('routine-exercise-reps'))
+    .toHaveValue('45 sec') // Plank
+  await expect(page.getByTestId('routine-exercise-item').nth(8).getByTestId('routine-exercise-reps'))
+    .toHaveValue('10 each side') // Dead Bug
+})
+
 test('deleting a routine requires two steps and cancel backs out of it', async ({ page }) => {
   // Create a throwaway routine rather than deleting seeded content, so this
   // test doesn't entangle with the seed's fixed six-routine invariant.
@@ -206,6 +321,46 @@ test('deleting a routine requires two steps and cancel backs out of it', async (
   await expect(routineRow(page, 'Temp Routine')).toHaveCount(0)
 })
 
+test('a single tap on the delete trigger does not delete the routine', async ({ page }) => {
+  await page.getByTestId('new-routine').click()
+  await page.getByTestId('routine-name').fill('Single Tap Check')
+  await page.getByTestId('save-routine').click()
+  await expect(page.getByTestId('routine-item')).toHaveCount(7)
+
+  await routineRow(page, 'Single Tap Check').click()
+  await expect(page.getByTestId('routine-edit-screen')).toBeVisible()
+
+  // Exactly one tap on the idle trigger — no confirm tap at all.
+  await page.getByTestId('delete-routine').click()
+  await expect(page.getByTestId('confirm-delete-routine')).toBeVisible()
+
+  // The routine must still exist: leave the confirm screen via Cancel and
+  // check the list, rather than trusting that "no immediate crash"
+  // means "not deleted".
+  await page.getByTestId('cancel-delete-routine').click()
+  await page.getByTestId('cancel-routine-edit').click()
+  await expect(page.getByTestId('routines-screen')).toBeVisible()
+  await expect(page.getByTestId('routine-item')).toHaveCount(7)
+  await expect(routineRow(page, 'Single Tap Check')).toHaveCount(1)
+})
+
+test('the delete confirmation uses a different label than the trigger that opened it', async ({ page }) => {
+  await page.getByTestId('new-routine').click()
+  await page.getByTestId('routine-name').fill('Label Check')
+  await page.getByTestId('save-routine').click()
+  await routineRow(page, 'Label Check').click()
+
+  const trigger = page.getByTestId('delete-routine')
+  await expect(trigger).toHaveText('Delete routine')
+  await trigger.click()
+
+  // A blind double-tap in the same spot must not read as two confirmations
+  // of the same action — the confirm button says something else entirely.
+  const confirm = page.getByTestId('confirm-delete-routine')
+  await expect(confirm).toBeVisible()
+  await expect(confirm).not.toHaveText('Delete routine')
+})
+
 test('a routine with no name cannot be saved', async ({ page }) => {
   await page.getByTestId('new-routine').click()
   await expect(page.getByTestId('save-routine')).toBeDisabled()
@@ -215,7 +370,7 @@ test('a routine with no name cannot be saved', async ({ page }) => {
   await expect(page.getByTestId('save-routine')).toBeEnabled()
 })
 
-test('the routine edit screen has no horizontal scroll at 320px, even with an exercise added', async ({ page }) => {
+test('the routine edit screen has no horizontal scroll at 320px against Lower B — 11 slots, the longest names in the programme', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 })
   const fitsViewport = () =>
     page.evaluate(() => {
@@ -223,14 +378,13 @@ test('the routine edit screen has no horizontal scroll at 320px, even with an ex
       return el.scrollWidth <= el.clientWidth
     })
 
-  await page.getByTestId('new-routine').click()
+  // A fresh empty draft plus one short name ("Barbell Bench Press") is not
+  // representative content — Lower B is the real seeded routine with the
+  // most slots and the tightest row (11 items, long names, against the
+  // move buttons' fixed ~138px width).
+  await routineRow(page, 'Lower B').click()
   await expect(page.getByTestId('routine-edit-screen')).toBeVisible()
-  await expect.poll(fitsViewport).toBe(true)
-
-  await page.getByTestId('add-routine-exercise').click()
-  await page.getByTestId('exercise-search').fill('bench')
-  await page.getByTestId('exercise-option-barbell-bench-press').click()
-  await expect(page.getByTestId('routine-exercise-item')).toHaveCount(1)
+  await expect(page.getByTestId('routine-exercise-item')).toHaveCount(11)
   await expect.poll(fitsViewport).toBe(true)
 })
 
