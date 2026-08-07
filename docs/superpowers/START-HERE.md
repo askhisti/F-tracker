@@ -1,8 +1,14 @@
 # START HERE
 
-**Last updated:** 2026-08-06
-**State:** `main`, 31 commits, clean tree. **93 unit tests, 13 e2e tests, build clean.**
-**Next action:** execute [`plans/2026-08-06-plan2a-routines.md`](plans/2026-08-06-plan2a-routines.md), Task 1.
+**Last updated:** 2026-08-07
+**State:** Plan 2a is **in progress** on branch `plan2a-routines` (not `main`). **171 unit tests, 13 e2e, build clean.**
+**Next action:** resume Plan 2a. **Read the ledger first:**
+`.superpowers/sdd/2026-08-06-plan2a-routines/progress.md` — it records which tasks are complete, three user
+rulings made mid-plan, and every deferred finding. Tasks 1-4 are complete and reviewed; Task 5 is in its review
+fix loop; Tasks 6-8 have briefs already written in that same directory. **Do not restart Plan 2a from Task 1.**
+
+> `main` is still at 31 commits (93 unit tests) and is untouched. All Plan 2a work lives on `plan2a-routines`
+> and has not been merged — see `superpowers:finishing-a-development-branch` when the plan completes.
 
 This is the single entry point. There are several documents in this folder and two of them are obsolete — read this one first.
 
