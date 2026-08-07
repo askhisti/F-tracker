@@ -76,7 +76,13 @@ test('every screen renders on an empty database without crashing', async ({ page
 
   await page.getByTestId('tab-routines').click()
   await expect(page.getByTestId('routines-screen')).toBeVisible()
-  await expect(page.getByTestId('routines-screen')).toContainText('No routines yet.')
+  // The database is not actually empty by the time this renders: Task 4's
+  // seeder inserts the user's six-routine programme on first run, before
+  // this test's very first `page.goto('/')`. So the routines screen shows
+  // the seeded programme rather than the old static empty state — see the
+  // Task 6 brief's F0 ruling. `toHaveCount` auto-waits.
+  await expect(page.getByTestId('routine-item')).toHaveCount(6)
+  await expect(page.getByTestId('routines-screen')).toContainText('Lower A')
 
   await page.getByTestId('tab-history').click()
   await expect(page.getByTestId('history-screen')).toBeVisible()

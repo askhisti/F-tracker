@@ -1,6 +1,8 @@
 import { FitnessDB, db as defaultDb } from './schema'
 import { SETTINGS_ID } from '../types'
-import type { AppSettings, NewSet, SetLog, Workout } from '../types'
+import type {
+  AppSettings, NewSet, RepTarget, Routine, RoutineExercise, RoutineKind, SetLog, Workout,
+} from '../types'
 
 let db: FitnessDB = defaultDb
 export function setDb(next: FitnessDB) { db = next }
@@ -152,4 +154,165 @@ export async function patchSettings(
 ): Promise<void> {
   await getSettings()
   await db.settings.update(SETTINGS_ID, { ...patch, updatedAt: Date.now() })
+}
+
+// --- Routines (Task 6) -----------------------------------------------------
+
+export async function listRoutines(): Promise<Routine[]> {
+  const rows = await db.routines.toArray()
+  return rows.filter((r) => !r.deleted).sort((a, b) => a.sortOrder - b.sortOrder)
+}
+
+export async function getRoutine(id: string): Promise<Routine | undefined> {
+  const r = await db.routines.get(id)
+  return r && !r.deleted ? r : undefined
+}
+
+export async function listRoutineExercises(routineId: string): Promise<RoutineExercise[]> {
+  const rows = await db.routineExercises.where('routineId').equals(routineId).toArray()
+  return rows.filter((e) => !e.deleted).sort((a, b) => a.sortOrder - b.sortOrder)
+}
+
+/**
+ * Cascading soft-delete: the routine and every (currently non-deleted)
+ * routineExercise row that belongs to it. Never a hard delete — matching
+ * the rest of this file — and both writes share one transaction so a
+ * routine can never be observed as deleted while its exercise rows are not
+ * (or vice versa).
+ */
+export async function softDeleteRoutine(id: string): Promise<void> {
+  await db.transaction('rw', [db.routines, db.routineExercises], async () => {
+    const now = Date.now()
+    await db.routines.update(id, { deleted: true, updatedAt: now })
+    const rows = await db.routineExercises.where('routineId').equals(id).toArray()
+    for (const row of rows) {
+      if (!row.deleted) await db.routineExercises.update(row.id, { deleted: true, updatedAt: now })
+    }
+  })
+}
+
+export interface RoutineFields {
+  name: string
+  subtitle: string | null
+  kind: RoutineKind
+  estimatedMinutes: number | null
+}
+
+/**
+ * One exercise slot as the edit screen hands it back: `id: null` means it
+ * was added in this editing session and has no row yet; a real id means an
+ * existing routineExercise being kept (possibly edited/reordered).
+ */
+export interface RoutineExerciseInput {
+  id: string | null
+  exerciseId: string
+  targetSets: number
+  repTarget: RepTarget
+  section: string | null
+  note: string
+}
+
+/**
+ * Saves a routine and its full exercise list in one transaction — the
+ * screen hands over its whole draft rather than issuing per-field writes,
+ * because the edit screen holds unsaved changes locally (per the Task 6
+ * controller ruling: cancel discards, only Save persists).
+ *
+ * `routineId === null` creates a new standalone routine (`cycleDay: null`,
+ * appended after the current max `sortOrder`); otherwise the existing
+ * routine's fields are updated in place.
+ *
+ * The exercise list is reconciled against whatever currently exists for
+ * this routine: any existing row whose id is not present in `exercises` is
+ * soft-deleted; every entry in `exercises` is written with its array index
+ * as the new `sortOrder`, either updating its existing row (`id` set) or
+ * inserting a new one (`id: null`). This lets the screen represent add /
+ * remove / edit / reorder uniformly as "the current list", rather than the
+ * repo tracking each mutation kind separately.
+ */
+export async function saveRoutine(
+  routineId: string | null,
+  fields: RoutineFields,
+  exercises: RoutineExerciseInput[],
+): Promise<string> {
+  return db.transaction('rw', [db.routines, db.routineExercises], async () => {
+    let id = routineId
+    const now = Date.now()
+
+    if (id === null) {
+      const rows = await db.routines.toArray()
+      const maxSort = rows.reduce((m, r) => Math.max(m, r.sortOrder), -1)
+      const routine: Routine = {
+        id: newId(),
+        name: fields.name,
+        subtitle: fields.subtitle,
+        kind: fields.kind,
+        estimatedMinutes: fields.estimatedMinutes,
+        cycleDay: null,
+        sortOrder: maxSort + 1,
+        ...stamp(),
+      }
+      await db.routines.add(routine)
+      id = routine.id
+    } else {
+      await db.routines.update(id, { ...fields, updatedAt: now })
+    }
+
+    const existing = await db.routineExercises.where('routineId').equals(id).toArray()
+    const keptIds = new Set(exercises.map((e) => e.id).filter((x): x is string => x !== null))
+    for (const row of existing) {
+      if (!row.deleted && !keptIds.has(row.id)) {
+        await db.routineExercises.update(row.id, { deleted: true, updatedAt: now })
+      }
+    }
+
+    for (const [index, ex] of exercises.entries()) {
+      if (ex.id !== null) {
+        await db.routineExercises.update(ex.id, {
+          exerciseId: ex.exerciseId,
+          targetSets: ex.targetSets,
+          repTarget: ex.repTarget,
+          section: ex.section,
+          note: ex.note,
+          sortOrder: index,
+          updatedAt: now,
+        })
+      } else {
+        const row: RoutineExercise = {
+          id: newId(),
+          routineId: id,
+          exerciseId: ex.exerciseId,
+          sortOrder: index,
+          targetSets: ex.targetSets,
+          repTarget: ex.repTarget,
+          section: ex.section,
+          note: ex.note,
+          ...stamp(),
+        }
+        await db.routineExercises.add(row)
+      }
+    }
+
+    return id
+  })
+}
+
+/**
+ * The heaviest weight ever logged on each exercise, from real completed set
+ * history — only completed, non-deleted sets with a positive weight count.
+ * This is the single reusable implementation the Task 6 brief requires: the
+ * routine list's load spine (F1) derives a routine's tier from this map
+ * rather than duplicating a fourth ad-hoc "heaviest weight" computation
+ * (three already exist across Today/History/Progress screens).
+ */
+export async function heaviestWeightByExercise(): Promise<Map<string, number>> {
+  const rows = await db.sets.toArray()
+  const map = new Map<string, number>()
+  for (const s of rows) {
+    if (s.deleted || !s.completed) continue
+    if (s.weight === null || !Number.isFinite(s.weight) || s.weight <= 0) continue
+    const current = map.get(s.exerciseId)
+    if (current === undefined || s.weight > current) map.set(s.exerciseId, s.weight)
+  }
+  return map
 }

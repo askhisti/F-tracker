@@ -9,6 +9,7 @@ interface Props {
   meta?: string
   right?: ReactNode
   onClick?: () => void
+  testId?: string
 }
 
 /**
@@ -18,8 +19,12 @@ interface Props {
  *
  * `meta` (e.g. a date) uses --text-dim rather than --text-faint: the
  * latter falls below AA contrast and must not carry information.
+ *
+ * `testId` lands on this element itself (the real button/div), not on a
+ * wrapper — a wrapper-as-proxy is a documented defect (see the Task 6
+ * brief's note on `session-item`, and Button's testId, which this mirrors).
  */
-export function Row({ spine, title, meta, right, onClick }: Props) {
+export function Row({ spine, title, meta, right, onClick, testId }: Props) {
   const rowClassName = spine ? `${styles.row} ${styles.hasSpine}` : styles.row
   const content = (
     <>
@@ -34,11 +39,11 @@ export function Row({ spine, title, meta, right, onClick }: Props) {
 
   if (onClick) {
     return (
-      <button type="button" className={rowClassName} onClick={onClick}>
+      <button type="button" className={rowClassName} onClick={onClick} data-testid={testId}>
         {content}
       </button>
     )
   }
 
-  return <div className={rowClassName}>{content}</div>
+  return <div className={rowClassName} data-testid={testId}>{content}</div>
 }

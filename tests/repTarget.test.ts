@@ -72,6 +72,32 @@ describe('parseRepTarget', () => {
   })
 })
 
+describe('F3: per-side ambiguity in the range branch', () => {
+  // No string in the legacy programme combines a range with "each" — the
+  // free-text rep-target field (Task 6) makes this reachable for the first
+  // time. A per-side *count* range is exactly as ambiguous as a per-side
+  // single count ("6-8 each leg": 6-8 total, or 6-8 per leg?), so it must
+  // refuse to guess, same as the single-integer branch already does. A
+  // per-side *duration* range has no such ambiguity and keeps its numbers.
+  it('refuses to guess a per-side rep-count range: "6-8 each leg"', () => {
+    expect(parseRepTarget('6-8 each leg')).toEqual<RepTarget>({
+      text: '6-8 each leg', low: null, high: null, unit: 'reps', perSide: true,
+    })
+  })
+
+  it('refuses to guess a per-side rep-count range: "10-12 each side"', () => {
+    expect(parseRepTarget('10-12 each side')).toEqual<RepTarget>({
+      text: '10-12 each side', low: null, high: null, unit: 'reps', perSide: true,
+    })
+  })
+
+  it('keeps its numbers for an unambiguous per-side duration range', () => {
+    expect(parseRepTarget('30-45 sec each')).toEqual<RepTarget>({
+      text: '30-45 sec each', low: 30, high: 45, unit: 'seconds', perSide: true,
+    })
+  })
+})
+
 describe('legacy-ios/WorkoutPlan.swift targetReps strings', () => {
   // Relative to the project root, which is vitest's working directory (see
   // vitest.config.ts / `npm test`) — avoids depending on `node:path` or

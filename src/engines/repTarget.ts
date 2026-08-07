@@ -24,11 +24,22 @@ export function parseRepTarget(text: string): RepTarget {
 
   const rangeMatch = /^(\d+)\s*-\s*(\d+)/.exec(trimmed)
   if (rangeMatch) {
+    const unit = SEC_RE.test(trimmed) ? 'seconds' : 'reps'
+
+    if (perSide && unit !== 'seconds') {
+      // Same rule as the single-integer branch below: a per-side *count*
+      // range ("6-8 each leg") is ambiguous — 6-8 total or 6-8 per leg? —
+      // so refuse to guess. A per-side *duration* range is unambiguous and
+      // keeps its numbers (handled by falling through to the `unit ===
+      // 'seconds'` case, which never reaches this branch).
+      return { text, low: null, high: null, unit, perSide }
+    }
+
     return {
       text,
       low: Number(rangeMatch[1]),
       high: Number(rangeMatch[2]),
-      unit: SEC_RE.test(trimmed) ? 'seconds' : 'reps',
+      unit,
       perSide,
     }
   }

@@ -1,0 +1,159 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-bottom: var(--space-6);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.field:last-child {
+  margin-bottom: 0;
+}
+
+.label {
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Editable numbers/text are chalk — plain --text on --bg-sunken, never a
+   load tint. Tinting an input would read as a validation error. */
+.input,
+.textarea {
+  min-height: 44px;
+  padding: var(--space-3);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  color: var(--text);
+  font-size: var(--text-m);
+  font-family: inherit;
+  transition: border-color var(--dur-fast) var(--spring);
+}
+
+.textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--text-faint);
+}
+
+.input:focus-visible,
+.textarea:focus-visible {
+  border-color: var(--border-strong);
+}
+
+/* Training/Rest segmented control — a monochrome toggle, not a coloured
+   switch. The active segment inverts to chalk-on-iron, same as a primary
+   button, because it is still just an action, not a load. */
+.segmented {
+  display: flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.segment,
+.segmentActive {
+  flex: 1;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-m);
+  font-weight: 700;
+  border: none;
+  transition: background var(--dur-fast) var(--spring), color var(--dur-fast) var(--spring);
+}
+
+.segment {
+  background: transparent;
+  color: var(--text);
+}
+
+.segmentActive {
+  background: var(--action-bg);
+  color: var(--action-text);
+}
+
+.sectionTitle {
+  color: var(--text);
+  font-size: var(--text-l);
+  margin: 0 0 var(--space-3);
+}
+
+.exerciseList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.groupHeading {
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+.exerciseItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--border);
+  border-radius: var(--radius-m);
+}
+
+.exerciseHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.exerciseName {
+  color: var(--text);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+
+.moveButtons {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.exerciseFields {
+  display: flex;
+  flex-direction: column;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.confirmRow {
+  display: flex;
+  gap: var(--space-3);
+}
