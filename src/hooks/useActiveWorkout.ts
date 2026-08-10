@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  addSet, createWorkout, finishWorkout, getActiveWorkout, listSets, updateSet,
+  addSet, createWorkout, finishWorkout, getActiveWorkout, listSets, startWorkoutFromRoutine, updateSet,
 } from '../db/repo'
-import type { NewSet, SetLog, Workout } from '../types'
+import type { NewSet, Routine, SetLog, Workout } from '../types'
 
 export function useActiveWorkout() {
   const [workout, setWorkout] = useState<Workout | null>(null)
@@ -29,6 +29,11 @@ export function useActiveWorkout() {
     await refresh()
   }, [refresh])
 
+  const startFromRoutine = useCallback(async (routine: Routine) => {
+    await startWorkoutFromRoutine(routine)
+    await refresh()
+  }, [refresh])
+
   const addExerciseSet = useCallback(async (input: NewSet) => {
     await addSet(input)
     await refresh()
@@ -45,5 +50,5 @@ export function useActiveWorkout() {
     await refresh()
   }, [workout, refresh])
 
-  return { workout, sets, start, addExerciseSet, completeSet, finish, isLoading }
+  return { workout, sets, start, startFromRoutine, addExerciseSet, completeSet, finish, isLoading }
 }

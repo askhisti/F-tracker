@@ -31,3 +31,79 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+
+/* Today's cycle card — plain iron and chalk, exactly like Card.module.css.
+   No load spine: a planned routine hasn't been lifted yet, so it carries no
+   load (G4 — colour means load and nothing else). */
+.routineCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: var(--space-4);
+}
+
+.routineName {
+  color: var(--text);
+  font-size: var(--text-l);
+  font-weight: 700;
+}
+
+.routineSubtitle {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+
+.routineMeta {
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.errorText {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+
+/* A daily-action row: a real checkbox (keyboard-reachable, correct
+   aria-checked for free) plus title/detail, min 44px tall so the whole row
+   is a comfortable one-handed tap target — not just the checkbox glyph. */
+.actionRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--border);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+.actionCheckbox {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  /* Monochrome, like every other control — a checkbox is not a weight. */
+  accent-color: var(--text);
+}
+
+.actionBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.actionTitle {
+  color: var(--text);
+  font-size: var(--text-m);
+}
+
+.actionDetail {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}

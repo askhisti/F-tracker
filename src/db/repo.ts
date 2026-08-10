@@ -1,7 +1,8 @@
 import { FitnessDB, db as defaultDb } from './schema'
 import { SETTINGS_ID } from '../types'
 import type {
-  AppSettings, NewSet, RepTarget, Routine, RoutineExercise, RoutineKind, SetLog, Workout,
+  AppSettings, DailyAction, DailyActionLog, NewSet, RepTarget, Routine, RoutineExercise,
+  RoutineKind, SetLog, Workout,
 } from '../types'
 import { regroupBySection } from '../engines/routineSections'
 
@@ -155,6 +156,20 @@ export async function patchSettings(
 ): Promise<void> {
   await getSettings()
   await db.settings.update(SETTINGS_ID, { ...patch, updatedAt: Date.now() })
+}
+
+/**
+ * Read-only snapshot of the settings row — `undefined` if it doesn't exist
+ * yet, never creating it. `getSettings()` cannot be used from inside a
+ * `useLiveQuery` querier: it always opens a `'rw'` transaction (needed for
+ * its own create-on-first-call guarantee), and Dexie's `liveQuery` runs its
+ * querier under a read-only tracking context that rejects any `'rw'`
+ * transaction with a `ReadOnlyError` — which, with no error boundary in
+ * this app, blanks the whole screen. A missing row here means exactly what
+ * `cycleStartDate: null` means to any caller: the cycle isn't anchored yet.
+ */
+export async function getSettingsSnapshot(): Promise<AppSettings | undefined> {
+  return db.settings.get(SETTINGS_ID)
 }
 
 // --- Routines (Task 6) -----------------------------------------------------
@@ -355,4 +370,110 @@ export function heaviestWeightForRoutine(
     if (w !== undefined && (heaviest === null || w > heaviest)) heaviest = w
   }
   return heaviest
+}
+
+// --- Today / cycle (Task 7) --------------------------------------------------
+
+/**
+ * Starts a workout pre-populated from a routine's exercises: one set row per
+ * `targetSets`, per exercise, with every value field `null` (awaiting entry,
+ * never pre-filled — that is a later plan).
+ *
+ * `exerciseOrder` is the exercise's ARRAY INDEX in what `listRoutineExercises`
+ * returns, deliberately not its stored `sortOrder` — see that function's own
+ * doc comment. For a routine whose stored order violates the section-grouping
+ * invariant, the two disagree, and the array index is what the user actually
+ * saw on the Routines screen; pre-populating from the raw field would shuffle
+ * the exercises relative to the display the user just looked at.
+ *
+ * Idempotent AND atomic, exactly like `createWorkout`: the read of "is a
+ * workout already active" and every insert (the workout row and all its set
+ * rows) share one Dexie transaction, so a double-tap on `start-routine`
+ * cannot create two workouts, and a failure partway through cannot leave a
+ * workout with only some of its sets. If a workout is already active, the
+ * existing one is returned untouched rather than adding a second — the
+ * caller (Today) is responsible for not offering this action in that state.
+ */
+export async function startWorkoutFromRoutine(routine: Routine): Promise<Workout> {
+  return db.transaction('rw', [db.workouts, db.routineExercises, db.sets], async () => {
+    const rows = await db.workouts.where('status').equals('active').toArray()
+    const existing = rows.find((w) => !w.deleted)
+    if (existing) return existing
+
+    const exercises = await listRoutineExercises(routine.id)
+
+    const w: Workout = {
+      id: newId(),
+      name: routine.name,
+      startedAt: Date.now(),
+      endedAt: null,
+      status: 'active',
+      notes: '',
+      ...stamp(),
+    }
+    await db.workouts.add(w)
+
+    for (const [exerciseOrder, ex] of exercises.entries()) {
+      for (let setIndex = 0; setIndex < ex.targetSets; setIndex++) {
+        const s: SetLog = {
+          id: newId(),
+          workoutId: w.id,
+          exerciseId: ex.exerciseId,
+          exerciseOrder,
+          setIndex,
+          kind: 'working',
+          weight: null,
+          reps: null,
+          durationSeconds: null,
+          completed: false,
+          completedAt: null,
+          notes: '',
+          ...stamp(),
+        }
+        await db.sets.add(s)
+      }
+    }
+
+    return w
+  })
+}
+
+/** Non-deleted daily actions (both scopes), ordered by `sortOrder`. */
+export async function listDailyActions(): Promise<DailyAction[]> {
+  const rows = await db.dailyActions.toArray()
+  return rows.filter((a) => !a.deleted).sort((a, b) => a.sortOrder - b.sortOrder)
+}
+
+/** Every (non-deleted) completion log for one local calendar date. */
+export async function listDailyActionLogsForDate(date: string): Promise<DailyActionLog[]> {
+  const rows = await db.dailyActionLogs.where('date').equals(date).toArray()
+  return rows.filter((l) => !l.deleted)
+}
+
+/**
+ * Flips one action's completion for one date. Upsert, not append: the
+ * `[actionId+date]` compound index exists exactly so this can look up
+ * "is there already a row for this action on this date" before deciding
+ * whether to insert or update, guaranteeing exactly one row per
+ * (actionId, date) no matter how many times it is toggled.
+ *
+ * The read-then-write is wrapped in one transaction on `dailyActionLogs`,
+ * the same shape as `createWorkout`'s at-most-one-active-workout guarantee:
+ * without it, two overlapping toggles (a double-tap on the checkbox) could
+ * both observe "no row yet" and each insert one, leaving two rows for the
+ * same (actionId, date) — the index is not declared unique, so nothing else
+ * would stop that.
+ */
+export async function toggleDailyAction(actionId: string, date: string): Promise<void> {
+  await db.transaction('rw', db.dailyActionLogs, async () => {
+    const existing = await db.dailyActionLogs
+      .where('[actionId+date]').equals([actionId, date]).first()
+
+    if (existing) {
+      await db.dailyActionLogs.update(existing.id, { done: !existing.done, updatedAt: Date.now() })
+    } else {
+      const row: DailyActionLog = { id: newId(), actionId, date, done: true, ...stamp() }
+      await db.dailyActionLogs.add(row)
+    }
+  })
 }

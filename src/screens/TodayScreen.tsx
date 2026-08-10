@@ -1,15 +1,21 @@
 import { useEffect, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
 import { PageHeader } from '../components/PageHeader'
 import { Row } from '../components/Row'
 import { WeightDisplay } from '../components/WeightDisplay'
-import { listCompletedWorkouts, listSets } from '../db/repo'
+import {
+  getSettingsSnapshot, listCompletedWorkouts, listDailyActionLogsForDate, listDailyActions,
+  listRoutines, listSets, toggleDailyAction,
+} from '../db/repo'
+import { todayLocal } from '../db/seed'
+import { todaysRoutine } from '../engines/cycle'
 import { loadTier } from '../engines/load'
 import { setVolumeKg } from '../engines/volume'
 import { useActiveWorkout } from '../hooks/useActiveWorkout'
 import { exerciseById } from '../lib/exercises'
-import type { SetLog, Workout } from '../types'
+import type { DailyAction, Routine, SetLog, Workout } from '../types'
 import styles from './TodayScreen.module.css'
 
 const RECENT_COUNT = 5
@@ -18,6 +24,46 @@ interface RecentSession {
   workout: Workout
   heaviestWeight: number | null
   intensity: number | undefined
+}
+
+interface TodayCycleData {
+  /** null whenever there is no cycle anchor or no routine resolves — an
+   *  honest absence rendered as no card at all, never a placeholder. */
+  routine: Routine | null
+  dailyActions: DailyAction[]
+  restDayActions: DailyAction[]
+  /** actionIds marked `done: true` for today's date. */
+  doneIds: Set<string>
+}
+
+/**
+ * Everything Today needs to render the cycle card and the daily actions,
+ * loaded in one `useLiveQuery` call so a change to any of the underlying
+ * tables (routines, settings, dailyActions, dailyActionLogs) refreshes the
+ * screen. `today` is computed once per call via the shared `todayLocal()`
+ * helper — never `toISOString()`, which is UTC and shifts the day for a
+ * user in UTC+1/+2.
+ */
+async function loadTodayCycleData(): Promise<TodayCycleData> {
+  const today = todayLocal()
+  const [settings, routines, actions, logs] = await Promise.all([
+    getSettingsSnapshot(),
+    listRoutines(),
+    listDailyActions(),
+    listDailyActionLogsForDate(today),
+  ])
+
+  const cycleStartDate = settings?.cycleStartDate ?? null
+  const routine = cycleStartDate === null
+    ? null
+    : todaysRoutine(routines, cycleStartDate, today)
+
+  return {
+    routine,
+    dailyActions: actions.filter((a) => a.scope === 'daily'),
+    restDayActions: actions.filter((a) => a.scope === 'restDay'),
+    doneIds: new Set(logs.filter((l) => l.done).map((l) => l.actionId)),
+  }
 }
 
 /** A completed, non-warmup set is the only kind that counts toward load or volume. */
@@ -58,8 +104,12 @@ function formatSessionDate(startedAt: number): string {
 }
 
 export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: () => void }) {
-  const { workout, start, isLoading } = useActiveWorkout()
+  const { workout, start, startFromRoutine, isLoading } = useActiveWorkout()
   const [recent, setRecent] = useState<RecentSession[] | null>(null)
+  const [routineStartError, setRoutineStartError] = useState(false)
+  const [actionError, setActionError] = useState(false)
+
+  const cycleData = useLiveQuery(loadTodayCycleData, [])
 
   useEffect(() => {
     let cancelled = false
@@ -102,11 +152,88 @@ export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: () => void }) {
     onOpenWorkout()
   }
 
+  // An honest absence when there's no cycle anchor or no routine resolves —
+  // no card at all, not a placeholder (G1). `cycleData` is undefined only
+  // while the live query has not resolved even once yet.
+  const routine = cycleData?.routine ?? null
+  const isRestDay = routine?.kind === 'rest'
+  const dailyActions = cycleData?.dailyActions ?? []
+  const restDayActions = cycleData?.restDayActions ?? []
+  const actionsToShow = isRestDay ? [...dailyActions, ...restDayActions] : dailyActions
+  const doneIds = cycleData?.doneIds ?? new Set<string>()
+
+  const handleStartRoutine = async (r: Routine) => {
+    setRoutineStartError(false)
+    try {
+      await startFromRoutine(r)
+      onOpenWorkout()
+    } catch {
+      setRoutineStartError(true)
+    }
+  }
+
+  const handleToggleAction = async (actionId: string) => {
+    setActionError(false)
+    try {
+      await toggleDailyAction(actionId, todayLocal())
+    } catch {
+      setActionError(true)
+    }
+  }
+
   return (
     <div className={styles.screen}>
       <PageHeader title="Today" subtitle={subtitle} />
 
       <div className={styles.body}>
+        {routine && (
+          <section data-testid="todays-routine" className={styles.routineCard}>
+            <h2 className={styles.routineName}>{routine.name}</h2>
+            {routine.subtitle && <p className={styles.routineSubtitle}>{routine.subtitle}</p>}
+            {routine.estimatedMinutes !== null && (
+              <p className={styles.routineMeta}>{routine.estimatedMinutes} min</p>
+            )}
+            {routine.kind === 'training' && !workout && (
+              <Button
+                testId="start-routine"
+                fullWidth
+                onClick={() => void handleStartRoutine(routine)}
+              >
+                Start
+              </Button>
+            )}
+            {routineStartError && (
+              <p className={styles.errorText}>Could not start the workout. Try again.</p>
+            )}
+          </section>
+        )}
+
+        {actionsToShow.length > 0 && (
+          <section className={styles.section}>
+            <h2 className={styles.sectionTitle}>Daily actions</h2>
+            <ul className={styles.list}>
+              {actionsToShow.map((action) => (
+                <li key={action.id}>
+                  <label className={styles.actionRow} data-testid="daily-action">
+                    <input
+                      type="checkbox"
+                      data-testid="daily-action-check"
+                      className={styles.actionCheckbox}
+                      checked={doneIds.has(action.id)}
+                      onChange={() => void handleToggleAction(action.id)}
+                    />
+                    <span className={styles.actionBody}>
+                      <span className={styles.actionTitle}>{action.title}</span>
+                      <span className={styles.actionDetail}>{action.detail}</span>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            {actionError && <p className={styles.errorText}>Could not save. Try again.</p>}
+          </section>
+        )}
+
         {workout ? (
           <Button testId="start-workout" fullWidth onClick={onOpenWorkout}>
             Resume {workout.name}
