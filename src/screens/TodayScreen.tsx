@@ -270,7 +270,7 @@ export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: () => void }) {
           without needing to sit next to the "Lower A" heading, and it is no
           longer one of two near-identical "Start"/"Start workout" pills.
         */}
-        <div className={styles.actions}>
+        <div data-testid="today-actions" className={styles.actions}>
           {showStartRoutine && (
             <>
               <Button

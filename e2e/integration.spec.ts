@@ -816,6 +816,89 @@ test('H3b: both start controls sit in the bottom third and clear of the tab bar,
   await expect(page.getByTestId('finish-workout')).toBeVisible()
 })
 
+test('the sticky action group does not steal taps from the daily actions it floats over', async ({ page }) => {
+  // The exact failure mode this task caught in its own first H3b attempt, on
+  // the surface the fix re-laid out. `.actions` is `position: sticky` with an
+  // opaque background and `z-index: 5`, so on any overflowing Today it floats
+  // over roughly 130px of whatever is beneath it — and on a REST day that is
+  // `daily-action` rows carrying real checkboxes.
+  //
+  // 320x568 on a rest day is the worst case: 7 actions, and the page
+  // comfortably overflows. Chromium scrolls a tapped row "into view" by the
+  // minimum amount, which can park it directly underneath the sticky group.
+  // Nothing else in the suite would notice — `today.spec.ts`'s toggle test runs
+  // on a training day at the default viewport, and the rest-day test counts 7
+  // rows without clicking one.
+  //
+  // A real `.click()` is the instrument, not a geometry assertion: Playwright's
+  // hit-target check fails the click outright if another element would receive
+  // the pointer event, which is what turns "occluded" into evidence.
+  await page.setViewportSize({ width: 320, height: 568 })
+  await setCycleStartDateOffset(page, 2) // cycleDay 3 — Rest
+  await page.reload()
+
+  const rows = page.getByTestId('daily-action')
+  await expect(rows).toHaveCount(7)
+  await expect(page.getByTestId('start-workout')).toBeVisible()
+
+  // Assert the page genuinely overflows first, so the sticky group is actually
+  // floating and the clicks below cannot pass vacuously.
+  await expect.poll(() =>
+    page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight),
+  ).toBe(true)
+
+  // The LAST row is the one the group can cover; toggle it for real, and the
+  // first as a control. Both must round-trip.
+  for (const index of [6, 0]) {
+    const checkbox = rows.nth(index).getByTestId('daily-action-check')
+    await expect(checkbox).not.toBeChecked()
+    await checkbox.click()
+    await expect(checkbox).toBeChecked()
+  }
+
+  // Persisted, not merely visually toggled — and still both, after a reload at
+  // this viewport.
+  await page.reload()
+  await expect(page.getByTestId('daily-action')).toHaveCount(7)
+  await expect(page.getByTestId('daily-action').nth(6).getByTestId('daily-action-check')).toBeChecked()
+  await expect(page.getByTestId('daily-action').nth(0).getByTestId('daily-action-check')).toBeChecked()
+
+  // Direct occlusion question, asked at the position the browser itself settles
+  // on: is the checkbox genuinely the topmost element at its own centre point?
+  const lastCheckbox = page.getByTestId('daily-action').nth(6).getByTestId('daily-action-check')
+  await lastCheckbox.scrollIntoViewIfNeeded()
+  const hit = await lastCheckbox.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+    return {
+      ownedByRow: top === el || top?.closest('[data-testid="daily-action"]') !== null,
+      topMost: top?.closest('[data-testid]')?.getAttribute('data-testid') ?? top?.tagName ?? null,
+    }
+  })
+  expect(hit.ownedByRow, `topmost element at the checkbox's centre was ${hit.topMost}`).toBe(true)
+
+  // HOW STRONG THIS TEST ACTUALLY IS — recorded because overstating it would be
+  // the same mistake it exists to catch.
+  //
+  // The answer to the review's question is that no daily action can be
+  // stranded, and the reason is structural rather than incidental: `.actions` is
+  // the LAST child of `.body`, so its flow position is below every row, and any
+  // row it floats over can be scrolled clear. Two mutations confirm the bound
+  // rather than the guarantee — neither of these fails the assertions above:
+  //   - `.actions { min-height: 320px }` (a group blanketing half the viewport)
+  //   - `position: fixed` in place of `sticky`
+  // In both cases scroll-into-view still moves the target clear first, and at
+  // maximum scroll the rows are above the fold entirely with the Recent section
+  // between them and the group. An overlap-at-max-scroll assertion would
+  // therefore have been vacuous, so it is deliberately not here.
+  //
+  // What DOES fail these assertions is the group becoming an overlay that no
+  // scroll position clears — verified with `position: fixed; inset: 0`, which
+  // breaks the clicks outright. So this guards the practical regression (the
+  // group swallowing taps meant for the list) without pretending to prove an
+  // invariant that the layout's own structure already provides.
+})
+
 test('with no routine to start, the free-lift control is itself the primary action', async ({ page }) => {
   // The other half of the single-primary rule: on a rest day (and whenever no
   // routine resolves) `start-workout` must not be left as a quiet hairline
