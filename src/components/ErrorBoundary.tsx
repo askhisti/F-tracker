@@ -29,16 +29,25 @@ interface State {
  * once, reachable here by a different route entirely (any live-query
  * rejection during render, not just a seed rejection racing first paint).
  *
- * Placed around `AppShell`'s children (see `AppShell.tsx`), not around one
- * screen: more than one screen already uses `useLiveQuery` (Today,
- * Routines) and a future one will too. One boundary at the shell covers
- * every current and future screen — including the full-screen
+ * Placed around `AppShell`'s screen-content `children` (see `AppShell.tsx`),
+ * not around one screen: more than one screen already uses `useLiveQuery`
+ * (Today, Routines) and a future one will too. One boundary at the shell
+ * covers every current and future screen — including the full-screen
  * workout/routine-edit views — with a single insertion point that can't be
- * forgotten when a new screen is added. The trade-off is that a crash also
- * takes the tab bar out of view along with the failing screen (the tab bar
- * is part of `AppShell`'s children in the main branch), rather than
- * leaving it live so the user could tap to another tab; the copy below
- * tells them to reload rather than implying a tab tap will help.
+ * forgotten when a new screen is added.
+ *
+ * Deliberately does NOT enclose `AppShell`'s `nav` slot (the tab bar).
+ * `App.tsx`'s default tab is `'today'`, so if Today's render throws, a
+ * boundary that swallowed navigation too would leave the user stuck on the
+ * one broken screen — a reload lands them right back on it — with no way
+ * to reach Settings' "Delete all data", the one thing that might actually
+ * help. Keeping `nav` outside means tapping another tab is a real recovery
+ * path — but only WITH `AppShell`'s `resetKey`: this class does not clear
+ * `state.error` just because a new `children` prop arrives (React error
+ * boundaries never do, on their own), so without a remount on tab change
+ * this component would keep showing the same cached fallback below no
+ * matter what the user tapped. See `AppShell.tsx`'s `resetKey` comment for
+ * that half of the mechanism.
  */
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null }
@@ -54,7 +63,7 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.error) {
       return (
-        <div className={styles.wrap}>
+        <div className={styles.wrap} data-testid="error-boundary-fallback">
           <p className={styles.message}>Something went wrong loading this screen.</p>
           <p className={styles.hint}>Reloading the page usually fixes it. Your data is safe.</p>
         </div>

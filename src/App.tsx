@@ -47,7 +47,7 @@ export default function App() {
   }
 
   return (
-    <AppShell>
+    <AppShell nav={<TabBar active={tab} onChange={setTab} />} resetKey={tab}>
       <div className={styles.content}>
         {tab === 'today' && <TodayScreen onOpenWorkout={() => setWorkoutActive(true)} />}
         {tab === 'routines' && (
@@ -60,7 +60,6 @@ export default function App() {
         {tab === 'progress' && <ProgressScreen />}
         {tab === 'settings' && <SettingsScreen />}
       </div>
-      <TabBar active={tab} onChange={setTab} />
     </AppShell>
   )
 }

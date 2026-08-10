@@ -371,3 +371,59 @@ test('every touch target on the daily actions and routine card clears 44px', asy
   const actionRow = page.getByTestId('daily-action').first()
   await expect.poll(async () => (await actionRow.boundingBox())?.height).toBeGreaterThanOrEqual(44)
 })
+
+test('a screen-specific render throw shows the fallback, and tapping another tab is a genuine recovery, not a re-shown fallback', async ({ page }) => {
+  // Corrupt `settings.cycleStartDate` to a number directly in IndexedDB —
+  // plausible data from a future writer that bypasses the app's own types
+  // (Plan 4's Sheets sync is the concrete example this suite already uses
+  // elsewhere for the same reasoning), not a contrived fixture.
+  // `todaysRoutine`'s `utcMidnight()` calls `dateStr.split('-')`, which
+  // throws a TypeError given a number — synchronously inside
+  // `loadTodayCycleData`'s async body, which becomes a rejected promise
+  // that `useLiveQuery` re-throws during TodayScreen's render. Crucially,
+  // this corrupts ONLY the field Today's cycle resolution reads —
+  // History/Progress/Settings never touch `cycleStartDate` at all — so the
+  // throw is screen-specific, not storage-wide. A storage-wide failure
+  // (e.g. indexedDB.open itself failing) would crash every useLiveQuery
+  // screen identically and wouldn't distinguish "the tab bar is visible"
+  // from "tapping it actually shows real content" — this does.
+  await page.evaluate(async () => {
+    const openDb = () => new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('fitness')
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+    const idb = await openDb()
+    const existing = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      const tx = idb.transaction(['settings'], 'readonly')
+      const req = tx.objectStore('settings').get('app')
+      req.onsuccess = () => resolve(req.result as Record<string, unknown>)
+      req.onerror = () => reject(req.error)
+    })
+    await new Promise<void>((resolve, reject) => {
+      const tx = idb.transaction(['settings'], 'readwrite')
+      // A number, not a string — the type AppSettings.cycleStartDate
+      // promises but nothing enforces at the storage boundary.
+      tx.objectStore('settings').put({ ...existing, cycleStartDate: 20260101 })
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+    })
+    idb.close()
+  })
+  await page.reload()
+
+  // The ErrorBoundary's fallback renders instead of a blank screen.
+  await expect(page.getByTestId('error-boundary-fallback')).toBeVisible()
+
+  // The tab bar survived the crash — it's outside the boundary (AppShell's
+  // `nav` slot), not swallowed along with the failing screen.
+  await expect(page.getByTestId('tab-settings')).toBeVisible()
+
+  // Tapping another tab is a REAL recovery, not just the same cached
+  // fallback re-rendered: Settings never reads cycleStartDate, and
+  // AppShell's `resetKey={tab}` remounts a fresh ErrorBoundary on the tab
+  // change, giving Settings a genuinely unpoisoned render attempt.
+  await page.getByTestId('tab-settings').click()
+  await expect(page.getByTestId('settings-screen')).toBeVisible()
+  await expect(page.getByTestId('error-boundary-fallback')).toHaveCount(0)
+})
