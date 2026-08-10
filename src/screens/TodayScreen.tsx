@@ -106,6 +106,7 @@ function formatSessionDate(startedAt: number): string {
 export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: () => void }) {
   const { workout, start, startFromRoutine, isLoading } = useActiveWorkout()
   const [recent, setRecent] = useState<RecentSession[] | null>(null)
+  const [startError, setStartError] = useState(false)
   const [routineStartError, setRoutineStartError] = useState(false)
   const [actionError, setActionError] = useState(false)
 
@@ -148,8 +149,13 @@ export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: () => void }) {
   })
 
   const handleStart = async () => {
-    await start('Workout')
-    onOpenWorkout()
+    setStartError(false)
+    try {
+      await start('Workout')
+      onOpenWorkout()
+    } catch {
+      setStartError(true)
+    }
   }
 
   // An honest absence when there's no cycle anchor or no routine resolves —
@@ -243,6 +249,7 @@ export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: () => void }) {
             Start workout
           </Button>
         )}
+        {startError && <p className={styles.errorText}>Could not start the workout. Try again.</p>}
 
         {recent.length === 0 ? (
           <EmptyState message="Nothing logged today." />

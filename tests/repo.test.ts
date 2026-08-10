@@ -4,15 +4,17 @@ import { FitnessDB } from '../src/db/schema'
 import {
   setDb, createWorkout, getActiveWorkout, finishWorkout,
   addSet, updateSet, softDelete, listCompletedWorkouts, listSets,
-  activeWorkoutCount, newId, getSettings, patchSettings,
+  activeWorkoutCount, newId, getSettings, getSettingsSnapshot, patchSettings,
 } from '../src/db/repo'
 
 let dbCounter = 0
+let dbRef: FitnessDB
 
 beforeEach(async () => {
   const fresh = new FitnessDB(`test-${dbCounter++}`)
   setDb(fresh)
   await fresh.open()
+  dbRef = fresh
 })
 
 const workingSet = (workoutId: string) => ({
@@ -179,6 +181,28 @@ describe('settings', () => {
   it('stays idempotent under concurrent first calls', async () => {
     const [a, b] = await Promise.all([getSettings(), getSettings()])
     expect(a.id).toBe(b.id)
+  })
+})
+
+describe('getSettingsSnapshot', () => {
+  it('returns undefined for a missing row, and creates nothing', async () => {
+    expect(await getSettingsSnapshot()).toBeUndefined()
+
+    // The contract that matters most here (see its doc comment): unlike
+    // getSettings(), a snapshot read must never create the row. Reading it
+    // back through the raw table, not just a second snapshot call, proves
+    // that — a snapshot-only assertion would pass identically even if this
+    // function were rewritten to delegate to getSettings(), which is
+    // exactly the regression this test exists to block (that rewrite would
+    // silently reintroduce the ReadOnlyError-inside-useLiveQuery bug).
+    expect(await dbRef.settings.count()).toBe(0)
+  })
+
+  it('returns the real row once one exists, without needing to create it itself', async () => {
+    await getSettings() // creates the row via the normal path
+    const snapshot = await getSettingsSnapshot()
+    expect(snapshot?.id).toBe('app')
+    expect(snapshot?.cycleStartDate).toBeNull()
   })
 })
 

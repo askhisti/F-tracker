@@ -362,11 +362,12 @@ test('there is no horizontal scroll at 320px against the real seeded Lower A day
 })
 
 test('every touch target on the daily actions and routine card clears 44px', async ({ page }) => {
+  // `boundingBox()` only waits for attachment, not for layout to settle —
+  // a bare read can return a mid-layout box (or null) on a slow worker.
+  // `expect.poll` retries until the real, settled geometry is available.
   const startBtn = page.getByTestId('start-routine')
-  const startBox = await startBtn.boundingBox()
-  expect(startBox?.height).toBeGreaterThanOrEqual(44)
+  await expect.poll(async () => (await startBtn.boundingBox())?.height).toBeGreaterThanOrEqual(44)
 
   const actionRow = page.getByTestId('daily-action').first()
-  const rowBox = await actionRow.boundingBox()
-  expect(rowBox?.height).toBeGreaterThanOrEqual(44)
+  await expect.poll(async () => (await actionRow.boundingBox())?.height).toBeGreaterThanOrEqual(44)
 })

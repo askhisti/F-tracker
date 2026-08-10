@@ -134,6 +134,15 @@ export async function activeWorkoutCount(): Promise<number> {
  * `createWorkout`, so a double-tap can't create two rows under the fixed
  * `SETTINGS_ID` — the second `add` would collide on the primary key anyway,
  * but doing the check inside the transaction avoids that race entirely.
+ *
+ * **Do not call this from a `useLiveQuery` querier.** This always opens a
+ * `'rw'` transaction (required for the create-on-first-call guarantee
+ * above), and Dexie's `liveQuery` runs its querier under a read-only
+ * tracking context that rejects any `'rw'` transaction with a
+ * `ReadOnlyError` — a real bug this project shipped once, caught by
+ * loading the app under `page.on('pageerror', ...)`. Use
+ * `getSettingsSnapshot()` instead inside a live query; it's a plain read
+ * and never creates the row.
  */
 export async function getSettings(): Promise<AppSettings> {
   return db.transaction('rw', db.settings, async () => {
@@ -160,13 +169,10 @@ export async function patchSettings(
 
 /**
  * Read-only snapshot of the settings row — `undefined` if it doesn't exist
- * yet, never creating it. `getSettings()` cannot be used from inside a
- * `useLiveQuery` querier: it always opens a `'rw'` transaction (needed for
- * its own create-on-first-call guarantee), and Dexie's `liveQuery` runs its
- * querier under a read-only tracking context that rejects any `'rw'`
- * transaction with a `ReadOnlyError` — which, with no error boundary in
- * this app, blanks the whole screen. A missing row here means exactly what
- * `cycleStartDate: null` means to any caller: the cycle isn't anchored yet.
+ * yet, and this NEVER creates it (see `getSettings()`'s own doc comment for
+ * why that distinction matters inside a `useLiveQuery` querier). A missing
+ * row here means exactly what `cycleStartDate: null` means to any caller:
+ * the cycle isn't anchored yet.
  */
 export async function getSettingsSnapshot(): Promise<AppSettings | undefined> {
   return db.settings.get(SETTINGS_ID)
