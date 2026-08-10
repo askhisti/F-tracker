@@ -7,6 +7,15 @@
   --radius-s: 8px; --radius-m: 12px; --radius-l: 18px;
   --radius-pill: 999px;
   --col-max: 480px;
+  /* Total height of the sticky tab bar. `TabBar.module.css` pins the bar's
+     own min-height to this, so it is the single source of truth rather than a
+     number guessed in two places. A screen whose last element must never end
+     up underneath the bar (the bar is `position: sticky`, so it floats over
+     whatever content is at the viewport bottom until the page is scrolled
+     fully down) reserves this much trailing space — see
+     `TodayScreen.module.css`'s `.screen` padding-bottom, and the e2e test
+     that measures the two rectangles for actual overlap. */
+  --tabbar-h: 64px;
 
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
   --font-numeric: var(--font-ui);

@@ -1,7 +1,12 @@
+/* `min-height` is pinned to `--tabbar-h` so that token, not a magic number
+   copied elsewhere, is what screens reserve trailing space against. It
+   matches the bar's natural content height, so it changes nothing visually —
+   it just makes the height a stated contract instead of an accident. */
 .bar {
   position: sticky;
   bottom: 0;
   z-index: 10;
+  min-height: var(--tabbar-h);
   display: flex;
   background: var(--bg);
   border-top: 1px solid var(--border);

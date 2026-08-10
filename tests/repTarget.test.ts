@@ -96,6 +96,28 @@ describe('F3: per-side ambiguity in the range branch', () => {
       text: '30-45 sec each', low: 30, high: 45, unit: 'seconds', perSide: true,
     })
   })
+
+  // Task 8: the range branch used to hardcode `unit: 'reps'` for every
+  // non-seconds per-side value, while the single-integer branch only claims
+  // 'reps' when the noun is a body part. So "8 steps each way" gave
+  // `unit: null` and "6-8 steps each way" gave `unit: 'reps'` — the two
+  // branches disagreeing about identical wording. `15 steps each way` is real
+  // programme content (Lower B's Lateral Band Walk), so the range form is
+  // plausible free-text input, not a hypothetical.
+  it('claims no unit for a per-side range whose noun is not a body part: "6-8 steps each way"', () => {
+    expect(parseRepTarget('6-8 steps each way')).toEqual<RepTarget>({
+      text: '6-8 steps each way', low: null, high: null, unit: null, perSide: true,
+    })
+  })
+
+  it('agrees with the single-integer branch on the same wording', () => {
+    const single = parseRepTarget('15 steps each way')
+    const range = parseRepTarget('15-20 steps each way')
+    expect(range.unit).toBe(single.unit)
+    expect(range.perSide).toBe(single.perSide)
+    expect(range.low).toBeNull()
+    expect(range.high).toBeNull()
+  })
 })
 
 describe('legacy-ios/WorkoutPlan.swift targetReps strings', () => {

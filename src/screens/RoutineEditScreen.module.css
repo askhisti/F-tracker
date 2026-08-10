@@ -123,13 +123,20 @@
   margin: var(--space-3) 0 var(--space-2);
 }
 
+/* `--border-strong`, not `--border`: this block sits inside a `Card` that is
+   also `--bg-raised`, so its own background gives it zero surface contrast and
+   the hairline is the *only* thing separating one exercise slot from the next.
+   A `--border` hairline against `--bg-raised` is nearly invisible on a phone
+   in a dark gym — which is where this screen is read. Keeping both surfaces
+   `--bg-raised` is deliberate: the inputs inside are `--bg-sunken`, so sinking
+   the item too would flatten the input wells instead. */
 .exerciseItem {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
   background: var(--bg-raised);
-  box-shadow: inset 0 0 0 1px var(--border);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
   border-radius: var(--radius-m);
 }
 

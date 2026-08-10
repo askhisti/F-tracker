@@ -168,6 +168,13 @@ export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: () => void }) {
   const actionsToShow = isRestDay ? [...dailyActions, ...restDayActions] : dailyActions
   const doneIds = cycleData?.doneIds ?? new Set<string>()
 
+  // Whether the routine's own Start control is on screen at all. Two things
+  // hang off it (Task 8, H3b): the action group renders it, and
+  // `start-workout` steps back to `quiet` while it's there, so exactly one
+  // primary action exists per `Button.tsx`'s own fullWidth rule. When a
+  // workout is already active this is false, so "Resume …" is the primary.
+  const showStartRoutine = routine !== null && routine.kind === 'training' && !workout
+
   const handleStartRoutine = async (r: Routine) => {
     setRoutineStartError(false)
     try {
@@ -199,18 +206,6 @@ export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: () => void }) {
             {routine.estimatedMinutes !== null && (
               <p className={styles.routineMeta}>{routine.estimatedMinutes} min</p>
             )}
-            {routine.kind === 'training' && !workout && (
-              <Button
-                testId="start-routine"
-                fullWidth
-                onClick={() => void handleStartRoutine(routine)}
-              >
-                Start
-              </Button>
-            )}
-            {routineStartError && (
-              <p className={styles.errorText}>Could not start the workout. Try again.</p>
-            )}
           </section>
         )}
 
@@ -240,17 +235,6 @@ export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: () => void }) {
           </section>
         )}
 
-        {workout ? (
-          <Button testId="start-workout" fullWidth onClick={onOpenWorkout}>
-            Resume {workout.name}
-          </Button>
-        ) : (
-          <Button testId="start-workout" fullWidth onClick={() => void handleStart()}>
-            Start workout
-          </Button>
-        )}
-        {startError && <p className={styles.errorText}>Could not start the workout. Try again.</p>}
-
         {recent.length === 0 ? (
           <EmptyState message="Nothing logged today." />
         ) : (
@@ -270,6 +254,59 @@ export function TodayScreen({ onOpenWorkout }: { onOpenWorkout: () => void }) {
             </ul>
           </section>
         )}
+
+        {/*
+          Both start controls live here, last in the body and pushed to the
+          bottom of the available space by `.actions { margin-top: auto }` —
+          design contract §4, "every primary action sits in the bottom third"
+          and "one-handed geometry". Before this (Task 8, H3b) `start-routine`
+          sat inside the routine card and measured at y=223 on a 390x844
+          phone: the top third, the hardest place on the screen to reach with
+          a thumb. The card above stays purely informational — it says what to
+          train, the buttons do it.
+
+          `start-routine` carries the routine's own name, so pulling it out of
+          the card costs nothing in clarity: "Start Lower A" identifies itself
+          without needing to sit next to the "Lower A" heading, and it is no
+          longer one of two near-identical "Start"/"Start workout" pills.
+        */}
+        <div className={styles.actions}>
+          {showStartRoutine && (
+            <>
+              <Button
+                testId="start-routine"
+                fullWidth
+                onClick={() => void handleStartRoutine(routine)}
+              >
+                Start {routine.name}
+              </Button>
+              {routineStartError && (
+                <p className={styles.errorText}>Could not start the workout. Try again.</p>
+              )}
+            </>
+          )}
+
+          {workout ? (
+            <Button
+              testId="start-workout"
+              variant={showStartRoutine ? 'quiet' : 'primary'}
+              fullWidth
+              onClick={onOpenWorkout}
+            >
+              Resume {workout.name}
+            </Button>
+          ) : (
+            <Button
+              testId="start-workout"
+              variant={showStartRoutine ? 'quiet' : 'primary'}
+              fullWidth
+              onClick={() => void handleStart()}
+            >
+              Start workout
+            </Button>
+          )}
+          {startError && <p className={styles.errorText}>Could not start the workout. Try again.</p>}
+        </div>
       </div>
     </div>
   )

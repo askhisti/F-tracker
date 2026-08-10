@@ -48,9 +48,14 @@ export function todaysRoutine(
   cycleStartDate: string,
   today: string,
 ): Routine | null {
+  // A type predicate rather than a plain callback, so `cycleDay` is genuinely
+  // `number` in the comparator below instead of needing an `as number` cast
+  // that TypeScript takes on trust. The runtime behaviour is identical; what
+  // changes is that the filter and the sort can no longer drift apart
+  // unnoticed.
   const cycleRoutines = routines
-    .filter((r) => !r.deleted && r.cycleDay !== null)
-    .sort((a, b) => (a.cycleDay as number) - (b.cycleDay as number))
+    .filter((r): r is Routine & { cycleDay: number } => !r.deleted && r.cycleDay !== null)
+    .sort((a, b) => a.cycleDay - b.cycleDay)
 
   const count = cycleRoutines.length
   if (count === 0) return null

@@ -140,7 +140,13 @@ test('a freshly seeded database resolves today to cycleDay 1 (Lower A) and shows
   await expect(card).toContainText('Lower A')
   await expect(card).toContainText('Squat focus')
   await expect(card).toContainText('55 min')
-  await expect(card.getByTestId('start-routine')).toBeVisible()
+  // `start-routine` moved out of the card and into the screen's bottom action
+  // group in Task 8 (H3b) — inside the card it measured at y=223 on a 390x844
+  // phone, the top third, against design contract §4's "every primary action
+  // sits in the bottom third". Scoped to the screen rather than to the card,
+  // and it now names the routine it starts.
+  await expect(page.getByTestId('start-routine')).toBeVisible()
+  await expect(page.getByTestId('start-routine')).toHaveText('Start Lower A')
 
   // G0: start-workout must be untouched and still present alongside the new card.
   await expect(page.getByTestId('start-workout')).toBeVisible()
@@ -252,7 +258,10 @@ test('a rest day offers no start-routine control, but still shows its own title 
   const card = page.getByTestId('todays-routine')
   await expect(card).toBeVisible()
   await expect(card).toContainText('Rest')
-  await expect(card.getByTestId('start-routine')).toHaveCount(0)
+  // Screen-scoped, not card-scoped: since Task 8's H3b fix `start-routine`
+  // lives in the bottom action group, so "not in the card" would now pass
+  // vacuously. It must be absent from the whole screen.
+  await expect(page.getByTestId('start-routine')).toHaveCount(0)
 
   // start-workout (the free-lift path) is unaffected — still there.
   await expect(page.getByTestId('start-workout')).toBeVisible()
@@ -298,7 +307,10 @@ test('start-routine is hidden once a workout is active, and resuming is the corr
   const card = page.getByTestId('todays-routine')
   await expect(card).toBeVisible()
   await expect(card).toContainText('Lower A')
-  await expect(card.getByTestId('start-routine')).toHaveCount(0)
+  // Screen-scoped since Task 8's H3b fix moved `start-routine` out of the
+  // card — see the rest-day test above for why card-scoping would now pass
+  // vacuously.
+  await expect(page.getByTestId('start-routine')).toHaveCount(0)
 })
 
 test('a genuinely overlapping double-tap on start-routine cannot create two active workouts', async ({ page }) => {

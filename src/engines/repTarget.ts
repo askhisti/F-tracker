@@ -24,14 +24,25 @@ export function parseRepTarget(text: string): RepTarget {
 
   const rangeMatch = /^(\d+)\s*-\s*(\d+)/.exec(trimmed)
   if (rangeMatch) {
-    const unit = SEC_RE.test(trimmed) ? 'seconds' : 'reps'
+    if (SEC_RE.test(trimmed)) {
+      // A per-side *duration* range is unambiguous — "30-45 sec each" is
+      // 30-45 seconds of work per side — so it keeps its numbers.
+      return { text, low: Number(rangeMatch[1]), high: Number(rangeMatch[2]), unit: 'seconds', perSide }
+    }
 
-    if (perSide && unit !== 'seconds') {
-      // Same rule as the single-integer branch below: a per-side *count*
-      // range ("6-8 each leg") is ambiguous — 6-8 total or 6-8 per leg? —
-      // so refuse to guess. A per-side *duration* range is unambiguous and
-      // keeps its numbers (handled by falling through to the `unit ===
-      // 'seconds'` case, which never reaches this branch).
+    if (perSide) {
+      // Same rule as the single-integer branch below, and now with the same
+      // *unit* handling too: a per-side count range ("6-8 each leg") is
+      // ambiguous — 6-8 total or 6-8 per leg? — so refuse to guess the
+      // number, and only claim the unit is 'reps' when the noun is actually a
+      // body part. "6-8 steps each way" counts steps, not reps, exactly as
+      // "8 steps each way" does; this branch used to say 'reps' for both
+      // while the single-integer branch said null, which made the two
+      // disagree about identical wording. `15 steps each way` is real
+      // programme content and Task 6 ships free-text authoring, so the range
+      // form is plausible input rather than a hypothetical.
+      const rest = trimmed.slice(rangeMatch[0].length).trim().toLowerCase()
+      const unit = SIDE_WORD_RE.test(rest) ? 'reps' : null
       return { text, low: null, high: null, unit, perSide }
     }
 
@@ -39,7 +50,7 @@ export function parseRepTarget(text: string): RepTarget {
       text,
       low: Number(rangeMatch[1]),
       high: Number(rangeMatch[2]),
-      unit,
+      unit: 'reps',
       perSide,
     }
   }
