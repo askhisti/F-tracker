@@ -3,10 +3,9 @@
 **Last updated:** 2026-08-11
 **State:** Plan 2a is **complete** on branch `plan2a-routines` (not `main`), including its final whole-branch
 review's fix wave. **249 unit tests, 65 e2e, `tsc --noEmit && vite build` clean.** Awaiting merge to `main`.
-**Next action:** merge — see `superpowers:finishing-a-development-branch`. **Read the ledger first:**
-`.superpowers/sdd/2026-08-06-plan2a-routines/progress.md` — it records every task, three user rulings made
-mid-plan, every deferred finding, and the final review's fix report
-(`.superpowers/sdd/2026-08-06-plan2a-routines/final-fix-report.md`).
+**Next action:** merge — see `superpowers:finishing-a-development-branch`. **Read
+[`PLAN2A-COMPLETE.md`](PLAN2A-COMPLETE.md) first** — it carries the three user rulings that amended the plan
+mid-flight, the follow-up list in value order, and the lessons this plan paid for.
 
 > `main` is still at 31 commits (93 unit tests) and is untouched. All Plan 2a work lives on `plan2a-routines`
 > and has not been merged — see `superpowers:finishing-a-development-branch` when ready.
@@ -46,7 +45,8 @@ npm run build            # tsc --noEmit && vite build
 | [`specs/2026-08-06-routines-and-picker-design.md`](specs/2026-08-06-routines-and-picker-design.md) | Current — corrected routines model, and the picker design |
 | [`PLAN1-COMPLETE.md`](PLAN1-COMPLETE.md) | Done — foundation, and its follow-up list |
 | [`PLAN1B-COMPLETE.md`](PLAN1B-COMPLETE.md) | Done — app shell and design, and its follow-up list |
-| [`plans/2026-08-06-plan2a-routines.md`](plans/2026-08-06-plan2a-routines.md) | Done — merge-ready; see the ledger and its final fix report |
+| [`PLAN2A-COMPLETE.md`](PLAN2A-COMPLETE.md) | **Done — read this before touching routines.** Three user rulings, the follow-up list, and the lessons |
+| [`plans/2026-08-06-plan2a-routines.md`](plans/2026-08-06-plan2a-routines.md) | Done — the plan itself; superseded in three places by the rulings above |
 | `HANDOFF.md`, `FINAL_REPORT.md` | **OBSOLETE.** Swift-era. They tell you to build on a Mac. Ignore. |
 
 ## 4. What works today
