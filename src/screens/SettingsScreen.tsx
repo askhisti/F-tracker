@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { PageHeader } from '../components/PageHeader'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
-import { listCompletedWorkouts, listSets, softDelete, getActiveWorkout } from '../db/repo'
+import { wipeAllData } from '../db/repo'
 import styles from './SettingsScreen.module.css'
 
 type DeleteState = 'idle' | 'confirming' | 'deleting' | 'done' | 'error'
@@ -17,6 +17,13 @@ type DeleteState = 'idle' | 'confirming' | 'deleting' | 'done' | 'error'
  * this app, and this is the only genuinely destructive control on screen.
  * Danger is communicated by the section label and the two-step confirm,
  * not by tinting a button the same red reserved for a 25 kg plate.
+ *
+ * This is also the app's only escape hatch (see `ErrorBoundary`'s and
+ * `AppShell`'s own doc comments): navigation is deliberately kept outside
+ * the error boundary specifically so this stays reachable even while a
+ * screen is crashing. `wipeAllData` (src/db/repo.ts) is what makes it a
+ * genuine one — it reaches every table this app writes, including the
+ * settings row itself, not just workouts and sets.
  */
 export function SettingsScreen() {
   const [state, setState] = useState<DeleteState>('idle')
@@ -24,20 +31,7 @@ export function SettingsScreen() {
   const handleConfirmDelete = async () => {
     setState('deleting')
     try {
-      const [completed, active] = await Promise.all([
-        listCompletedWorkouts(),
-        getActiveWorkout(),
-      ])
-      const workouts = active ? [...completed, active] : completed
-
-      for (const workout of workouts) {
-        const sets = await listSets(workout.id)
-        for (const set of sets) {
-          await softDelete('sets', set.id)
-        }
-        await softDelete('workouts', workout.id)
-      }
-
+      await wipeAllData()
       setState('done')
     } catch {
       setState('error')
@@ -64,7 +58,7 @@ export function SettingsScreen() {
               <span className={styles.value}>0.1.0</span>
             </div>
           </div>
-          <p className={styles.hint}>These become editable when routines arrive.</p>
+          <p className={styles.hint}>These are hardcoded defaults; there is no settings screen for them yet.</p>
         </Card>
 
         <Card>
@@ -74,7 +68,8 @@ export function SettingsScreen() {
         <Card>
           <p className={styles.dangerLabel}>Danger zone</p>
           <p className={styles.dangerCopy}>
-            Deleting your data marks every workout and set as deleted. This cannot be undone from the app.
+            Deleting your data marks every workout, set, routine and daily action as deleted, and clears the
+            programme so it starts fresh again on your next reload. This cannot be undone from the app.
           </p>
 
           {state === 'idle' && (
@@ -106,7 +101,7 @@ export function SettingsScreen() {
             </div>
           )}
 
-          {state === 'done' && <p className={styles.message}>All data deleted.</p>}
+          {state === 'done' && <p className={styles.message}>All data deleted. Reload to start fresh.</p>}
           {state === 'error' && (
             <p className={styles.message}>Could not delete everything. Some data may remain.</p>
           )}

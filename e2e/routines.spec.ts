@@ -239,6 +239,36 @@ test('editing an existing routine loads its real fields, and the rep-target fiel
   await expect(second.getByTestId('routine-exercise-reps')).toHaveValue('10 each leg')
 })
 
+test('editing and saving seeded Lower A keeps it anchored in the cycle (finding 2: cycleDay/sortOrder must survive a save)', async ({ page }) => {
+  // `saveRoutine`'s update path only ever writes back
+  // {name, subtitle, kind, estimatedMinutes} — `cycleDay` and `sortOrder`
+  // survive today only because Dexie's `update()` is a partial merge, not
+  // because `saveRoutine` explicitly preserves them. Every other editing
+  // test in this file re-opens the routine from the LIST, which reads
+  // `listRoutines()` — a query that never looks at `cycleDay` — so none of
+  // them can catch a regression here. Returning to Today, which resolves
+  // "today's routine" by matching `cycleDay` against the live cycle
+  // (`src/engines/cycle.ts`), is the only observable proof cycleDay is
+  // still non-null after the save.
+  await routineRow(page, 'Lower A').click()
+  await expect(page.getByTestId('routine-edit-screen')).toBeVisible()
+
+  // Change a field that IS part of the update payload, to prove a real
+  // save happened rather than a no-op equal to the seeded data.
+  await page.getByTestId('routine-subtitle').fill('Squat focus (edited)')
+  await page.getByTestId('save-routine').click()
+  await expect(page.getByTestId('routines-screen')).toBeVisible()
+  await expect(routineRow(page, 'Lower A')).toHaveCount(1)
+
+  await page.getByTestId('tab-today').click()
+  const card = page.getByTestId('todays-routine')
+  await expect(card).toBeVisible()
+  await expect(card).toContainText('Lower A')
+  await expect(card).toContainText('Squat focus (edited)')
+  await expect(page.getByTestId('start-routine')).toBeVisible()
+  await expect(page.getByTestId('start-routine')).toHaveText('Start Lower A')
+})
+
 test('move-down reorders an exercise, and the new order persists after save', async ({ page }) => {
   await routineRow(page, 'Lower A').click()
   await expect(page.getByTestId('routine-exercise-item')).toHaveCount(9)

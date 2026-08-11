@@ -439,3 +439,61 @@ test('a screen-specific render throw shows the fallback, and tapping another tab
   await expect(page.getByTestId('settings-screen')).toBeVisible()
   await expect(page.getByTestId('error-boundary-fallback')).toHaveCount(0)
 })
+
+test('finding 3 (final review): "Delete all data" recovers from the exact crash above, and re-seeds cleanly on the next reload', async ({ page }) => {
+  // The concrete scenario the previous test's own corruption exposes as a
+  // real trap: before this fix, "Delete all data" only ever soft-deleted
+  // `workouts` and `sets` — it could never touch `settings.cycleStartDate`,
+  // the one field actually broken here. A user who hit this crash and used
+  // the escape hatch would reload straight back into the same crash,
+  // forever, with no recourse short of clearing site storage from the
+  // browser's own settings on a phone. This proves the fixed escape hatch
+  // actually escapes.
+  await page.evaluate(async () => {
+    const openDb = () => new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('fitness')
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+    const idb = await openDb()
+    const existing = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      const tx = idb.transaction(['settings'], 'readonly')
+      const req = tx.objectStore('settings').get('app')
+      req.onsuccess = () => resolve(req.result as Record<string, unknown>)
+      req.onerror = () => reject(req.error)
+    })
+    await new Promise<void>((resolve, reject) => {
+      const tx = idb.transaction(['settings'], 'readwrite')
+      tx.objectStore('settings').put({ ...existing, cycleStartDate: 20260101 })
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+    })
+    idb.close()
+  })
+  await page.reload()
+  await expect(page.getByTestId('error-boundary-fallback')).toBeVisible()
+
+  // Reachable precisely because nav sits outside the boundary — see
+  // AppShell's and ErrorBoundary's own doc comments for why that matters.
+  await page.getByTestId('tab-settings').click()
+  await expect(page.getByTestId('settings-screen')).toBeVisible()
+
+  await page.getByTestId('delete-all-data').click()
+  await page.getByTestId('confirm-delete').click()
+  await expect(page.getByTestId('settings-screen')).toContainText('All data deleted.')
+
+  await page.reload()
+
+  // The real proof this is a genuine escape hatch, not a less-broken-
+  // looking dead end: Today renders for real (not the fallback), AND the
+  // programme has re-seeded — `seedIfEmpty`'s guard allows exactly this
+  // once `settings` is reset and every routine is soft-deleted (see that
+  // function's own doc comment).
+  await expect(page.getByTestId('error-boundary-fallback')).toHaveCount(0)
+  await expect(page.getByTestId('start-workout')).toBeVisible()
+  await expect(page.getByTestId('todays-routine')).toBeVisible()
+  await expect(page.getByTestId('todays-routine')).toContainText('Lower A')
+
+  await page.getByTestId('tab-routines').click()
+  await expect(page.getByTestId('routine-item')).toHaveCount(6)
+})

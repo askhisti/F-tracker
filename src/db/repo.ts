@@ -2,7 +2,7 @@ import { FitnessDB, db as defaultDb } from './schema'
 import { SETTINGS_ID } from '../types'
 import type {
   AppSettings, DailyAction, DailyActionLog, NewSet, RepTarget, Routine, RoutineExercise,
-  RoutineKind, SetLog, Workout,
+  RoutineKind, SetLog, SystemColumns, Workout,
 } from '../types'
 import { regroupBySection } from '../engines/routineSections'
 
@@ -339,17 +339,22 @@ export async function saveRoutine(
 
 /**
  * The heaviest weight ever logged on each exercise, from real completed set
- * history — only completed, non-deleted sets with a positive weight count.
- * This is the single reusable implementation the Task 6 brief requires: the
- * routine list's load spine (F1) derives a routine's tier from this map
- * rather than duplicating a fourth ad-hoc "heaviest weight" computation
- * (three already exist across Today/History/Progress screens).
+ * history — only completed, non-deleted, non-warm-up sets with a positive
+ * weight count. This is the single reusable implementation the Task 6 brief
+ * requires: the routine list's load spine (F1) derives a routine's tier from
+ * this map rather than duplicating a fourth ad-hoc "heaviest weight"
+ * computation (three already exist across Today/History/Progress screens —
+ * `src/engines/volume.ts`'s `counts()`, and the screens that mirror it — and
+ * all three exclude `kind === 'warmup'`). Without that exclusion here, a
+ * heavy warm-up single could tint a routine's spine on a tier the same
+ * session's working sets never reach on Today/History, two screens
+ * disagreeing about the same lift.
  */
 export async function heaviestWeightByExercise(): Promise<Map<string, number>> {
   const rows = await db.sets.toArray()
   const map = new Map<string, number>()
   for (const s of rows) {
-    if (s.deleted || !s.completed) continue
+    if (s.deleted || !s.completed || s.kind === 'warmup') continue
     if (s.weight === null || !Number.isFinite(s.weight) || s.weight <= 0) continue
     const current = map.get(s.exerciseId)
     if (current === undefined || s.weight > current) map.set(s.exerciseId, s.weight)
@@ -482,4 +487,81 @@ export async function toggleDailyAction(actionId: string, date: string): Promise
       await db.dailyActionLogs.add(row)
     }
   })
+}
+
+// --- Delete all data (Settings' danger zone) --------------------------------
+
+/**
+ * Soft-deletes every not-yet-deleted row of one table — the same one-line
+ * shape `softDelete`/`softDeleteRoutine` already use, generalised so
+ * `wipeAllData` doesn't need a sixth hand-written copy of it.
+ *
+ * Takes the raw rows and an updater callback rather than the `EntityTable`
+ * itself: `table.update(row.id, patch)` fails to typecheck for a generic
+ * `T extends SystemColumns` under `strict` — Dexie's `update()` wants
+ * `T[' id']` exactly, and TS can't prove a bare `string` (what `row.id`
+ * widens to through the generic) satisfies that for an unresolved `T`, even
+ * though every concrete table's `id` really is a `string`. Threading the
+ * update call itself through as a parameter sidesteps needing that proof.
+ */
+async function softDeleteAll<T extends SystemColumns>(
+  rows: readonly T[],
+  update: (id: string, patch: { deleted: true; updatedAt: number }) => Promise<unknown>,
+): Promise<void> {
+  const now = Date.now()
+  for (const row of rows) {
+    if (!row.deleted) await update(row.id, { deleted: true, updatedAt: now })
+  }
+}
+
+/**
+ * Settings' "Delete all data" — the app's only escape hatch (see
+ * `ErrorBoundary`'s and `AppShell`'s own doc comments for why that matters:
+ * navigation is kept outside the error boundary specifically so this stays
+ * reachable even while a screen is crashing).
+ *
+ * Before this function existed, the escape hatch could only wipe `workouts`
+ * and `sets` — Plan 2a's five new tables (`routines`, `routineExercises`,
+ * `dailyActions`, `dailyActionLogs`, and the `settings` row itself) were
+ * untouchable from here. Concretely: the e2e error-boundary test corrupts
+ * `settings.cycleStartDate` into a number, which nothing else in the app can
+ * clear — so a user who hit that crash and used "Delete all data" would
+ * reload straight back into the same crash, forever, with no recourse short
+ * of clearing site storage from the browser's own settings.
+ *
+ * Soft deletes only for every row table, matching `softDelete` /
+ * `softDeleteRoutine` — this app never hard-deletes. `settings` is
+ * different: there is exactly one row, at the fixed `SETTINGS_ID`, so
+ * "deleting" it would just mean `getSettings()` recreating it identically
+ * on the next read. A field reset — `seededAt`/`cycleStartDate` back to
+ * `null` — is the honest description of what happens, and it is also what
+ * makes the escape hatch actually work: `seedIfEmpty` (src/db/seed.ts) only
+ * counts LIVE routines for its "routines empty" guard clause, precisely so
+ * that resetting `seededAt` here, combined with soft-deleting every routine,
+ * makes the very next launch re-seed the programme cleanly — see that
+ * function's own doc comment.
+ *
+ * One transaction across every table, the same shape `seedIfEmpty` and
+ * `saveRoutine` already use: a reload that lands mid-wipe must never see
+ * some tables cleared and others not, which would leave the app in a state
+ * no code path was ever meant to produce.
+ */
+export async function wipeAllData(): Promise<void> {
+  await db.transaction(
+    'rw',
+    [db.workouts, db.sets, db.routines, db.routineExercises, db.dailyActions, db.dailyActionLogs, db.settings],
+    async () => {
+      await softDeleteAll(await db.workouts.toArray(), (id, patch) => db.workouts.update(id, patch))
+      await softDeleteAll(await db.sets.toArray(), (id, patch) => db.sets.update(id, patch))
+      await softDeleteAll(await db.routines.toArray(), (id, patch) => db.routines.update(id, patch))
+      await softDeleteAll(await db.routineExercises.toArray(), (id, patch) => db.routineExercises.update(id, patch))
+      await softDeleteAll(await db.dailyActions.toArray(), (id, patch) => db.dailyActions.update(id, patch))
+      await softDeleteAll(await db.dailyActionLogs.toArray(), (id, patch) => db.dailyActionLogs.update(id, patch))
+
+      const existing = await db.settings.get(SETTINGS_ID)
+      if (existing) {
+        await db.settings.update(SETTINGS_ID, { seededAt: null, cycleStartDate: null, updatedAt: Date.now() })
+      }
+    },
+  )
 }

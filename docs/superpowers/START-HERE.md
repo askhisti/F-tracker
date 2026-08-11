@@ -1,14 +1,15 @@
 # START HERE
 
-**Last updated:** 2026-08-07
-**State:** Plan 2a is **in progress** on branch `plan2a-routines` (not `main`). **171 unit tests, 13 e2e, build clean.**
-**Next action:** resume Plan 2a. **Read the ledger first:**
-`.superpowers/sdd/2026-08-06-plan2a-routines/progress.md` — it records which tasks are complete, three user
-rulings made mid-plan, and every deferred finding. Tasks 1-4 are complete and reviewed; Task 5 is in its review
-fix loop; Tasks 6-8 have briefs already written in that same directory. **Do not restart Plan 2a from Task 1.**
+**Last updated:** 2026-08-11
+**State:** Plan 2a is **complete** on branch `plan2a-routines` (not `main`), including its final whole-branch
+review's fix wave. **249 unit tests, 65 e2e, `tsc --noEmit && vite build` clean.** Awaiting merge to `main`.
+**Next action:** merge — see `superpowers:finishing-a-development-branch`. **Read the ledger first:**
+`.superpowers/sdd/2026-08-06-plan2a-routines/progress.md` — it records every task, three user rulings made
+mid-plan, every deferred finding, and the final review's fix report
+(`.superpowers/sdd/2026-08-06-plan2a-routines/final-fix-report.md`).
 
 > `main` is still at 31 commits (93 unit tests) and is untouched. All Plan 2a work lives on `plan2a-routines`
-> and has not been merged — see `superpowers:finishing-a-development-branch` when the plan completes.
+> and has not been merged — see `superpowers:finishing-a-development-branch` when ready.
 
 This is the single entry point. There are several documents in this folder and two of them are obsolete — read this one first.
 
@@ -30,8 +31,8 @@ A personal gym training log for one user (Anup), migrating **off** an unbuildabl
 cd "c:\Users\a.khisti\Desktop\Fitness tracker"
 npm run dev              # http://localhost:5173
 npm run dev -- --host    # then open the printed LAN address on a phone
-npm test                 # 93 unit tests (vitest)
-npm run test:e2e         # 13 browser flows (Playwright, chromium installed)
+npm test                 # 249 unit tests (vitest)
+npm run test:e2e         # 65 browser flows (Playwright, chromium installed)
 npm run build            # tsc --noEmit && vite build
 ```
 
@@ -45,19 +46,26 @@ npm run build            # tsc --noEmit && vite build
 | [`specs/2026-08-06-routines-and-picker-design.md`](specs/2026-08-06-routines-and-picker-design.md) | Current — corrected routines model, and the picker design |
 | [`PLAN1-COMPLETE.md`](PLAN1-COMPLETE.md) | Done — foundation, and its follow-up list |
 | [`PLAN1B-COMPLETE.md`](PLAN1B-COMPLETE.md) | Done — app shell and design, and its follow-up list |
-| [`plans/2026-08-06-plan2a-routines.md`](plans/2026-08-06-plan2a-routines.md) | **Next — start here** |
+| [`plans/2026-08-06-plan2a-routines.md`](plans/2026-08-06-plan2a-routines.md) | Done — merge-ready; see the ledger and its final fix report |
 | `HANDOFF.md`, `FINAL_REPORT.md` | **OBSOLETE.** Swift-era. They tell you to build on a Mac. Ignore. |
 
 ## 4. What works today
 
-Six screens, tab navigation, a full logging loop.
+Six screens, tab navigation, a full logging loop, and the user's authored 6-day programme driving the cycle.
 
-- **Today** — start or resume a workout; the 5 most recent sessions with load spines
+- **Today** — the cycle's routine for today (title, subtitle, estimated minutes, its daily actions) with a
+  named start-from-routine control, plus start/resume a free-lift workout and the 5 most recent sessions with
+  load spines. A rest day shows its own title and rest-day actions with no start control. No cycle anchor yet
+  (fresh install, or after "Delete all data") is an honest absence, not a placeholder card.
 - **Workout** — add exercises, log sets, finish. Set rows adapt to the exercise: a bench press asks kg+reps, a plank asks seconds only, a farmer's walk asks both
-- **Routines** — honest empty state (this is what Plan 2a fills)
+- **Routines** — the seeded six-day programme (Lower A/B, Upper A/B, two Rest days), each row tinted by its
+  own heaviest logged working weight. Create, edit (name/subtitle/kind/minutes, exercises, sections, reorder),
+  and delete, all with a working two-step confirm
 - **History** — month grid with load-coloured dots, session list
 - **Progress** — sessions, total volume, heaviest lift; an empty state below 3 sessions
-- **Settings** — read-only values, plus a working two-step "Delete all data"
+- **Settings** — read-only values, plus a working "Delete all data" that reaches every table this app writes
+  (workouts, sets, routines, routine exercises, daily actions and their logs) and re-seeds the programme
+  cleanly on the next reload — the app's one escape hatch, reachable even from a crashed screen
 
 118-exercise catalog with muscle data extracted from the Swift source. Everything persists across reload. Works offline. No sync yet.
 
@@ -108,8 +116,8 @@ Highest value first. Full lists are in the two `*-COMPLETE.md` files.
 
 ## 9. Roadmap
 
-- **Plan 2a — Routines** ← next. Port the user's authored 6-day programme, fix the data model, build create/edit/reorder/delete, wire Today to the cycle, add daily actions.
-- **Plan 2b — Exercise picker.** Muscle-group and equipment filters, recents, per-exercise history. Needs `equipment` authored across all 118 entries first.
+- **Plan 2a — Routines.** Done. Ported the user's authored 6-day programme, fixed the data model, built create/edit/reorder/delete, wired Today to the cycle, added daily actions.
+- **Plan 2b — Exercise picker.** ← next. Muscle-group and equipment filters, recents, per-exercise history. Needs `equipment` authored across all 118 entries first.
 - **Plan 2c — The logging loop.** Last-session pre-fill, auto rest timer, PR detection, progression nudge, plate calculator, warm-up generation, supersets, RPE.
 - **Plan 3 — Depth.** Routine building refinements, History month navigation, Progress charts.
 - **Plan 4 — Sync and ship.** Apps Script endpoint, Sheets sync, PWA install, deploy to Cloudflare Pages. See the original spec §7, and its four documented forward risks in `PLAN1-COMPLETE.md`.
@@ -124,7 +132,7 @@ Highest value first. Full lists are in the two `*-COMPLETE.md` files.
 Do not "fix" these without asking:
 
 - **Progress shows no chart below 3 sessions.** A line chart with two points misrepresents what the app knows. An e2e test enforces this.
-- **Routines' "New routine" button is disabled** and explains why. It becomes live in Plan 2a.
+- **Routines' "New routine" button is live** — Plan 2a shipped create/edit/reorder/delete.
 - **Settings' units, bar weight and version are read-only rows**, styled so they do not look like controls, because they are hardcoded defaults.
 - **No exercise illustrations or demo videos.** The user explicitly dropped the Swift app's 125 illustrations and 118 videos. Do not resurrect them.
 - **Apple Health / step counting is gone.** No web equivalent exists.

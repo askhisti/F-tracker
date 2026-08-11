@@ -5,6 +5,7 @@ import {
   setDb, addSet, createWorkout,
   listRoutines, getRoutine, listRoutineExercises, saveRoutine, softDeleteRoutine,
   heaviestWeightByExercise, heaviestWeightForRoutine,
+  getSettings, patchSettings, toggleDailyAction, wipeAllData,
   type RoutineExerciseInput,
 } from '../src/db/repo'
 import { parseRepTarget } from '../src/engines/repTarget'
@@ -165,6 +166,35 @@ describe('saveRoutine — update', () => {
     await saveRoutine(id, { ...trainingFields, kind: 'rest' }, [])
     expect(await listRoutineExercises(id)).toHaveLength(0)
   })
+
+  it('keeps a seeded routine\'s cycleDay and sortOrder across a save — every test above creates via saveRoutine(null, ...), which always sets cycleDay null, so none of them can catch this', async () => {
+    // `saveRoutine(null, ...)` can never produce a non-null `cycleDay` — it
+    // is hardcoded to null for a freshly created standalone routine (see
+    // its own doc comment). A seeded routine (Task 4's seeder,
+    // `src/db/seed.ts`) is the only source of a non-null `cycleDay` today,
+    // so insert one directly, exactly as the seeder does, rather than
+    // routing through `saveRoutine`.
+    const id = 'seeded-lower-a'
+    const now = Date.now()
+    await dbRef.routines.add({
+      id, name: 'Lower A', subtitle: 'Squat focus', kind: 'training', estimatedMinutes: 55,
+      cycleDay: 1, sortOrder: 5, updatedAt: now, deleted: false,
+    })
+
+    await saveRoutine(id, { ...trainingFields, name: 'Lower A (edited)' }, [])
+
+    const routine = await getRoutine(id)
+    expect(routine!.name).toBe('Lower A (edited)')
+    // The edit screen's field set is only {name, subtitle, kind,
+    // estimatedMinutes} — cycleDay and sortOrder must survive because
+    // `saveRoutine`'s update path is a partial `db.routines.update(id,
+    // {...fields, updatedAt})`, not a full-row `put`. If that ever changes
+    // to a `put`, or `cycleDay`/`sortOrder` are folded into `RoutineFields`
+    // with a default, a seeded routine drops out of the cycle silently —
+    // `todaysRoutine` would return null and Today would render no card.
+    expect(routine!.cycleDay).toBe(1)
+    expect(routine!.sortOrder).toBe(5)
+  })
 })
 
 describe('softDeleteRoutine', () => {
@@ -248,6 +278,36 @@ describe('heaviestWeightByExercise', () => {
     expect(map.has('forearm-plank')).toBe(false)
     expect(map.has('bodyweight-dip')).toBe(false)
   })
+
+  it('ignores warm-up sets even when heavier than the working sets — matching every other heaviest-weight computation in the app', async () => {
+    const w = await createWorkout('Squat day')
+    // A 140kg warm-up single: heavier than every working set below. If this
+    // counted, the routine spine derived from this map would tint by a
+    // number Today/History/Progress (which all exclude `kind: 'warmup'` via
+    // `src/engines/volume.ts`'s `counts()`) never show for the same session.
+    await addSet({
+      workoutId: w.id, exerciseId: 'barbell-high-bar-squat', exerciseOrder: 0, setIndex: 0,
+      kind: 'warmup', weight: 140, reps: 1, durationSeconds: null, completed: true, notes: '',
+    })
+    await addSet({
+      workoutId: w.id, exerciseId: 'barbell-high-bar-squat', exerciseOrder: 0, setIndex: 1,
+      kind: 'working', weight: 100, reps: 5, durationSeconds: null, completed: true, notes: '',
+    })
+
+    const map = await heaviestWeightByExercise()
+    expect(map.get('barbell-high-bar-squat')).toBe(100)
+  })
+
+  it('yields no weight at all for a warm-up-only exercise', async () => {
+    const w = await createWorkout('Squat day')
+    await addSet({
+      workoutId: w.id, exerciseId: 'barbell-high-bar-squat', exerciseOrder: 0, setIndex: 0,
+      kind: 'warmup', weight: 60, reps: 5, durationSeconds: null, completed: true, notes: '',
+    })
+
+    const map = await heaviestWeightByExercise()
+    expect(map.has('barbell-high-bar-squat')).toBe(false)
+  })
 })
 
 describe('heaviestWeightForRoutine — ruling B (F1)', () => {
@@ -311,5 +371,58 @@ describe('listRoutineExercises — storage-boundary repair (Task 6 review round 
     // The raw stored `sortOrder` is untouched by the read above.
     const raw = await dbRef.routineExercises.where('routineId').equals(routineId).sortBy('sortOrder')
     expect(raw.map((r) => r.id)).toEqual(['violating-1', 'violating-2'])
+  })
+})
+
+describe('wipeAllData — Settings\' "Delete all data" (final review finding 3)', () => {
+  it('soft-deletes every row in all six tables and resets settings, rather than leaving Plan 2a\'s five new tables untouched', async () => {
+    // One real row in every table the escape hatch must reach — before this
+    // fix, only workouts/sets were wiped, leaving routines, routineExercises,
+    // dailyActions and dailyActionLogs (and the settings row itself) exactly
+    // as they were.
+    const w = await createWorkout('Push')
+    await addSet({
+      workoutId: w.id, exerciseId: 'barbell-bench-press', exerciseOrder: 0, setIndex: 0,
+      kind: 'working', weight: 80, reps: 8, durationSeconds: null, completed: true, notes: '',
+    })
+    await saveRoutine(null, trainingFields, [exerciseInput()])
+    await patchSettings({ seededAt: Date.now(), cycleStartDate: '2026-08-01' })
+
+    const actionId = 'test-daily-action'
+    await dbRef.dailyActions.add({
+      id: actionId, title: 'Weigh in', detail: '', scope: 'daily', sortOrder: 0,
+      updatedAt: Date.now(), deleted: false,
+    })
+    await toggleDailyAction(actionId, '2026-08-01')
+
+    await wipeAllData()
+
+    // Soft-deleted, not hard-deleted: every row is still physically present.
+    const [workoutsRaw, setsRaw, routinesRaw, routineExercisesRaw, dailyActionsRaw, dailyActionLogsRaw] =
+      await Promise.all([
+        dbRef.workouts.toArray(), dbRef.sets.toArray(), dbRef.routines.toArray(),
+        dbRef.routineExercises.toArray(), dbRef.dailyActions.toArray(), dbRef.dailyActionLogs.toArray(),
+      ])
+    expect(workoutsRaw).toHaveLength(1)
+    expect(setsRaw).toHaveLength(1)
+    expect(routinesRaw).toHaveLength(1)
+    expect(routineExercisesRaw).toHaveLength(1)
+    expect(dailyActionsRaw).toHaveLength(1)
+    expect(dailyActionLogsRaw).toHaveLength(1)
+    for (const rows of [workoutsRaw, setsRaw, routinesRaw, routineExercisesRaw, dailyActionsRaw, dailyActionLogsRaw]) {
+      expect(rows.every((r) => r.deleted)).toBe(true)
+    }
+
+    // Settings is a field reset, not a soft delete — there is only ever one
+    // row, at the fixed id, and it must survive with both fields cleared.
+    const settings = await getSettings()
+    expect(settings.seededAt).toBeNull()
+    expect(settings.cycleStartDate).toBeNull()
+  })
+
+  it('resets settings even if the row never existed yet, without throwing', async () => {
+    // No getSettings()/patchSettings() call before this — the singleton row
+    // does not exist. wipeAllData must not assume it does.
+    await expect(wipeAllData()).resolves.toBeUndefined()
   })
 })

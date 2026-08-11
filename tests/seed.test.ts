@@ -122,6 +122,32 @@ describe('seedIfEmpty', () => {
     expect(await db.dailyActions.count()).toBe(0)
   })
 
+  // Finding 3 (final review): "Delete all data" must soft-delete every
+  // routine (matching this app's never-hard-delete pattern) AND reset
+  // seededAt to null, and the combination of those two must make the next
+  // launch re-seed cleanly. This is the one guard behaviour that makes that
+  // possible: "routines empty" is evaluated over LIVE rows only, so a table
+  // full of soft-deleted rows still reads as empty once seededAt is also
+  // cleared. Without this, `wipeAllData` could never be soft-delete-only —
+  // it would need a real hard delete of the routines table to ever unblock
+  // reseeding, contradicting the pattern every other delete in this app follows.
+  it('re-seeds after every routine is soft-deleted AND seededAt is reset to null — the exact state "Delete all data" leaves behind', async () => {
+    await seedIfEmpty()
+    const all = await db.routines.toArray()
+    for (const r of all) await softDeleteRoutine(r.id)
+    await patchSettings({ seededAt: null, cycleStartDate: null })
+
+    await seedIfEmpty()
+
+    const rows = await db.routines.toArray()
+    // 6 old soft-deleted rows + 6 freshly re-seeded live ones.
+    expect(rows).toHaveLength(12)
+    expect(rows.filter((r) => !r.deleted)).toHaveLength(6)
+    expect(await db.routineExercises.count()).toBeGreaterThan(0)
+    const settings = await getSettings()
+    expect(settings.seededAt).not.toBeNull()
+  })
+
   describe('routine content', () => {
     const expected: Array<{
       cycleDay: number

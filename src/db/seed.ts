@@ -41,6 +41,17 @@ const alternativeNoteBySource = new Map(
  * would resurrect routines the user soft-deleted (their rows stay in the
  * table, so it is not "empty", which is exactly what stops resurrection).
  *
+ * "Empty" here means no LIVE (non-deleted) routine, not zero rows total —
+ * deliberately, so that `wipeAllData` (src/db/repo.ts, Settings' "Delete
+ * all data") can soft-delete every routine, matching this app's never-hard-
+ * delete pattern, and still get a clean re-seed on the very next launch
+ * once it also resets `seededAt` to null. That combination is exactly what
+ * distinguishes an intentional full wipe from an ordinary one-at-a-time
+ * routine deletion: deleting routines individually through the edit screen
+ * never touches `seededAt`, so it stays non-null and the guard's first
+ * clause alone keeps blocking a reseed — nothing is ever resurrected by
+ * this looser emptiness check on its own.
+ *
  * The guard read and every insert run inside one Dexie transaction so two
  * overlapping calls cannot both observe "not yet seeded" and each insert a
  * copy — the same non-transactional check-then-write bug `createWorkout`
@@ -52,8 +63,9 @@ export async function seedIfEmpty(): Promise<void> {
     [db.routines, db.routineExercises, db.dailyActions, db.settings],
     async () => {
       const settings = await getSettings()
-      const routineCount = await db.routines.count()
-      if (settings.seededAt !== null || routineCount > 0) return
+      const routines = await db.routines.toArray()
+      const liveRoutineCount = routines.filter((r) => !r.deleted).length
+      if (settings.seededAt !== null || liveRoutineCount > 0) return
 
       for (const [routineIndex, routine] of DEFAULT_ROUTINES.entries()) {
         const routineId = newId()
