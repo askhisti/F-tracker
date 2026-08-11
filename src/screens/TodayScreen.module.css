@@ -1,4 +1,9 @@
+/* `flex: 1` here and on `.body` exists only so `.actions` below can claim
+   the leftover space with `margin-top: auto`. The chain it depends on is
+   already in place: AppShell's `.column` is a flex column with
+   `min-height: 100%`, and App's `.content` is `flex: 1` inside it. */
 .screen {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -6,10 +11,50 @@
 }
 
 .body {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   padding: 0 var(--space-4);
+}
+
+/* One-handed geometry, design contract §4: "every primary action sits in the
+   bottom third".
+
+   Two mechanisms, because one alone is not enough:
+   - `margin-top: auto` handles a page that FITS the viewport — the controls
+     drop to the bottom of the column instead of trailing whatever content
+     happens to end first.
+   - `position: sticky` handles a page that does NOT fit (a rest day's 7 daily
+     actions, or any day with recent sessions). The tab bar is itself
+     `position: sticky; bottom: 0`, which means it floats over whatever content
+     is at the viewport bottom until the page is scrolled fully down — so
+     reserving trailing space below the actions does NOT keep them clear of it,
+     as measurement proved: Playwright's own click reported
+     "<span>History</span> from <nav> subtree intercepts pointer events" and
+     the button was genuinely untappable. Sticking the actions `--tabbar-h`
+     above the scrollport bottom parks them immediately above the bar instead,
+     at every scroll position.
+
+   `background: var(--bg)` is what makes the sticky case honest: while floating,
+   the group must mask the content passing underneath rather than letting two
+   layers of text overlap. On a page that fits, it is the same colour as the
+   page and therefore invisible. `z-index` stays below the tab bar's 10. */
+.actions {
+  margin-top: auto;
+  position: sticky;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: var(--bg);
+  /* Bleeds the opaque background out through `.body`'s 16px gutters and pads
+     it straight back, so nothing shows through at the column edges while the
+     group is floating. Net width is unchanged, so this cannot introduce
+     horizontal scroll at 320px. */
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4);
 }
 
 .section {
@@ -30,4 +75,80 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+/* Today's cycle card — plain iron and chalk, exactly like Card.module.css.
+   No load spine: a planned routine hasn't been lifted yet, so it carries no
+   load (G4 — colour means load and nothing else). */
+.routineCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  padding: var(--space-4);
+}
+
+.routineName {
+  color: var(--text);
+  font-size: var(--text-l);
+  font-weight: 700;
+}
+
+.routineSubtitle {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+
+.routineMeta {
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.errorText {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}
+
+/* A daily-action row: a real checkbox (keyboard-reachable, correct
+   aria-checked for free) plus title/detail, min 44px tall so the whole row
+   is a comfortable one-handed tap target — not just the checkbox glyph. */
+.actionRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--border);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+.actionCheckbox {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  /* Monochrome, like every other control — a checkbox is not a weight. */
+  accent-color: var(--text);
+}
+
+.actionBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.actionTitle {
+  color: var(--text);
+  font-size: var(--text-m);
+}
+
+.actionDetail {
+  color: var(--text-dim);
+  font-size: var(--text-s);
 }

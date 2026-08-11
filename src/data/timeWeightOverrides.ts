@@ -14,6 +14,10 @@ export const TIME_WEIGHT_OVERRIDES: readonly string[] = [
   'Lateral Raise Hold',
   'Triceps Extension Hold',
   'Isometric Leg Extension',
+  // Superseded at merge time: src/data/customCatalog.ts TRACKS_OVERRIDES forces
+  // cable-pallof-press back to 'repsOnly' — the programme prescribes reps
+  // ("12 each side"), not a duration — and that merge-time override wins.
+  // Removing this entry will NOT restore timeWeight.
   'Cable Pallof Press',
   'Isometric Bicep Curl',
 ] as const

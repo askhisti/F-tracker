@@ -1,7 +1,19 @@
+/* `min-height` comes from `--tabbar-h` so that a screen sticking its bottom
+   action group above this bar (see `TodayScreen.module.css`'s `.actions`) reads
+   the offset from the same token the bar's own height is written in, rather than
+   from a number copied by hand. It matches the bar's natural content height, so
+   it changes nothing visually.
+
+   It is a floor, not a pin: `padding-bottom` below adds
+   `max(--space-2, env(safe-area-inset-bottom))` inside the box, so on a device
+   reporting a large inset the bar is taller than `--tabbar-h`. Treat the token
+   as "at least this tall" and rely on the e2e overlap measurement, not on
+   arithmetic, for the guarantee that nothing sits underneath the bar. */
 .bar {
   position: sticky;
   bottom: 0;
   z-index: 10;
+  min-height: var(--tabbar-h);
   display: flex;
   background: var(--bg);
   border-top: 1px solid var(--border);

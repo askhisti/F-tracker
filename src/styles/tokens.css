@@ -7,6 +7,28 @@
   --radius-s: 8px; --radius-m: 12px; --radius-l: 18px;
   --radius-pill: 999px;
   --col-max: 480px;
+  /* Height of the sticky tab bar, for screens that must park a bottom action
+     group immediately above it.
+
+     How to use it: `position: sticky; bottom: calc(var(--tabbar-h) +
+     env(safe-area-inset-bottom, 0px))` on the action group, so it stays that
+     far above the scrollport bottom at every scroll position. See
+     `TodayScreen.module.css`'s `.actions`.
+
+     How NOT to use it: do not reserve trailing space *below* the action group
+     and expect that to keep it clear. That was tried and it does not work — the
+     tab bar is `position: sticky`, so it floats over whatever content is at the
+     viewport bottom regardless of what sits beneath it in flow. It measured
+     correctly on a 390x844 phone while leaving the button genuinely untappable
+     at 1280x720.
+
+     `TabBar.module.css` sets the bar's `min-height` from this token, which
+     keeps the two in the same place but is a floor, not a pin: the bar's real
+     height is its content plus `max(--space-2, safe-area-inset-bottom)`, and on
+     a device reporting a large inset it will exceed 64px. The guarantee that
+     nothing ends up underneath the bar therefore rests on the three-viewport
+     overlap measurement in `e2e/integration.spec.ts`, not on this number. */
+  --tabbar-h: 64px;
 
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
   --font-numeric: var(--font-ui);
