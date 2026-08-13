@@ -56,6 +56,7 @@ export async function createWorkout(name: string): Promise<Workout> {
       endedAt: null,
       status: 'active',
       notes: '',
+      routineId: null,
       ...stamp(),
     }
     await db.workouts.add(w)
@@ -211,6 +212,26 @@ export async function listRoutineExercises(routineId: string): Promise<RoutineEx
   const rows = await db.routineExercises.where('routineId').equals(routineId).toArray()
   const sorted = rows.filter((e) => !e.deleted).sort((a, b) => a.sortOrder - b.sortOrder)
   return regroupBySection(sorted)
+}
+
+/**
+ * The authored rep target text and coaching note for each exercise in a
+ * routine, keyed by exercise id. `repTargetText` is the verbatim authored
+ * string — spec §2.1 forbids ever showing a parsed value to the user.
+ *
+ * A routine can list the same exercise twice; the first occurrence wins,
+ * which matches the order the workout's set rows were created in.
+ */
+export async function routineTargetsFor(
+  routineId: string | null | undefined,
+): Promise<Map<string, { repTargetText: string; note: string }>> {
+  const out = new Map<string, { repTargetText: string; note: string }>()
+  if (!routineId) return out
+  for (const ex of await listRoutineExercises(routineId)) {
+    if (out.has(ex.exerciseId)) continue
+    out.set(ex.exerciseId, { repTargetText: ex.repTarget.text, note: ex.note })
+  }
+  return out
 }
 
 /**
@@ -420,6 +441,7 @@ export async function startWorkoutFromRoutine(routine: Routine): Promise<Workout
       endedAt: null,
       status: 'active',
       notes: '',
+      routineId: routine.id,
       ...stamp(),
     }
     await db.workouts.add(w)

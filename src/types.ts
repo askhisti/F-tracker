@@ -29,6 +29,9 @@ export interface Workout extends SystemColumns {
   endedAt: number | null
   status: WorkoutStatus
   notes: string
+  /** The routine this workout was started from, if any. Unindexed, so no
+   *  schema version bump: existing rows are `undefined`, read as null. */
+  routineId?: string | null
 }
 
 export type SetKind = 'warmup' | 'working' | 'dropset' | 'failure'
