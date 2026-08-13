@@ -88,6 +88,12 @@ export function ExercisePicker({ onPick, onCancel }: {
 
   return (
     <div className={styles.sheet}>
+      {/* With no history, the resolved and still-loading states render
+          identically (Recent absent either way), so nothing else in the
+          DOM can prove the useLiveQuery read is actually done. This marker
+          exists purely so a test can wait for that before asserting
+          Recent's absence — see e2e/picker.spec.ts. */}
+      {data !== undefined && <span data-testid="picker-ready" className={styles.ready} />}
       <div className={styles.head}>
         <input
           data-testid="exercise-search" autoFocus placeholder="Search exercises"

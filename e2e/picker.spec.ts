@@ -41,12 +41,14 @@ test('Recent is hidden with no history and appears after a logged set', async ({
   await page.goto('/')
   await page.getByTestId('start-workout').click()
   await page.getByTestId('add-exercise').click()
-  // Anchor on the full catalog rendering first: `showRecent` is false on
-  // the very first paint regardless of history (the useLiveQuery loader
-  // hasn't resolved yet), so asserting picker-recent's absence before this
-  // settles would pass vacuously — it can't tell "no history" apart from
-  // "query still in flight".
-  await expect(page.locator('[data-testid^="exercise-option-"]')).toHaveCount(130)
+  // The catalog list is built straight from the static ALL_EXERCISES
+  // import, so it already renders all 130 rows on the very first paint —
+  // before the recentExerciseIds query could possibly have resolved. It
+  // cannot anchor this assertion. `picker-ready` is the query's own
+  // resolution marker (rendered once its useLiveQuery result is no longer
+  // undefined), so waiting for it here is what actually rules out "query
+  // still in flight" before asserting Recent's absence.
+  await expect(page.getByTestId('picker-ready')).toHaveCount(1)
   await expect(page.getByTestId('picker-recent')).toHaveCount(0)
   await page.getByTestId('exercise-search').fill('bench')
   await page.getByTestId('exercise-option-barbell-bench-press').click()

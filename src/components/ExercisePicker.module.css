@@ -2,6 +2,8 @@
   position: fixed; inset: 0; max-width: var(--col-max); margin-inline: auto;
   background: var(--bg); display: flex; flex-direction: column; z-index: 10;
 }
+/* Test-only readiness marker — never seen, never laid out. */
+.ready { display: none; }
 .head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--border); }
 .search {
   flex: 1; min-height: 44px; padding: var(--space-3);
