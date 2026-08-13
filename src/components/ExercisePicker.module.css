@@ -11,10 +11,71 @@
 }
 .search::placeholder { color: var(--text-faint); }
 .search:focus-visible { border-color: var(--border-strong); }
+
+/* The muscle-group filter. A horizontally scrolling strip at narrow
+   widths — scoped to this row alone, never the page (see the picker
+   e2e test asserting no page-level horizontal scroll at 320px). */
+.chipRow {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Monochrome, exactly like RoutineEditScreen's Kind segmented control —
+   a muscle group is not a load, so the selected chip inverts to
+   chalk-on-iron rather than taking on any tint. */
+.chip,
+.chipActive {
+  flex: none;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-s);
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--spring), color var(--dur-fast) var(--spring);
+}
+.chip {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+.chipActive {
+  background: var(--action-bg);
+  color: var(--action-text);
+  border: 1px solid var(--action-bg);
+}
+
+/* `.chipRow` scrolls (overflow-x: auto), which — same trap Row.module.css
+   and RoutineEditScreen's segmented control both document — clips the
+   shared focus-visible outline drawn 2px outside the border box. Pull it
+   back inside instead of losing it. */
+.chip:focus-visible,
+.chipActive:focus-visible {
+  outline-offset: -2px;
+}
+
 .list { list-style: none; overflow-y: auto; flex: 1; }
+.sectionList { list-style: none; }
+
+.heading {
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
 .option {
   display: flex; justify-content: space-between; align-items: center; width: 100%;
-  min-height: 44px; padding: var(--space-4); text-align: left; border-bottom: 1px solid var(--border);
+  gap: var(--space-3); min-height: 44px; padding: var(--space-4); text-align: left;
+  border-bottom: 1px solid var(--border);
 }
+.body { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; min-width: 0; }
 .name { color: var(--text); font-size: var(--text-m); }
 .group { color: var(--text-faint); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; }
+/* The one place a load tint belongs in this component — WeightDisplay
+   colours itself by load tier internally; nothing here overrides that. */
+.weight { flex-shrink: 0; }

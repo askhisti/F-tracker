@@ -404,6 +404,24 @@ export function heaviestWeightForRoutine(
   return heaviest
 }
 
+/**
+ * The most recently *completed* exercise ids, newest first, de-duplicated.
+ * Warm-ups count here — this answers "what have you touched lately", not
+ * "how heavy", so the warm-up exclusion that applies to weight maps
+ * (heaviestWeightByExercise) is deliberately not applied.
+ */
+export async function recentExerciseIds(limit: number): Promise<string[]> {
+  const rows = (await db.sets.toArray())
+    .filter((s) => !s.deleted && s.completed && s.completedAt !== null)
+    .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0))
+  const out: string[] = []
+  for (const s of rows) {
+    if (!out.includes(s.exerciseId)) out.push(s.exerciseId)
+    if (out.length === limit) break
+  }
+  return out
+}
+
 // --- Today / cycle (Task 7) --------------------------------------------------
 
 /**
