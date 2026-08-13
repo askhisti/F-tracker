@@ -29,8 +29,14 @@ import type { Exercise, Tracks } from '../types'
  * The 12 catalog entries Task 2 marked NEW_EXERCISE. `name` is the source
  * name verbatim (as authored in legacy-ios/WorkoutPlan.swift) so each entry
  * stays traceable to the programme; `id` is its kebab-case slug.
+ *
+ * `equipment` is intentionally NOT authored here: it lives solely in
+ * `src/data/equipment.ts` (Plan 2b Task 3), the one place every catalog id's
+ * equipment value is decided, and `src/lib/exercises.ts` attaches it to
+ * these entries at merge time — same reason `tracks` corrections below are
+ * kept in one place (`TRACKS_OVERRIDES`) rather than duplicated.
  */
-export const CUSTOM_EXERCISES: Exercise[] = [
+export const CUSTOM_EXERCISES: Omit<Exercise, 'equipment'>[] = [
   // --- Lower A / Knee Prehab ---
   {
     id: 'eccentric-step-down',

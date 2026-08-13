@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
+import exercisesCatalog from '../src/data/exercises.json' with { type: 'json' }
+import { EQUIPMENT_BY_ID } from '../src/data/equipment'
 
 // Matches e2e/integration.spec.ts's own helper for the same assertion:
 // boundingBox/scrollWidth-style reads do not auto-wait, so a page-level
@@ -8,6 +10,21 @@ const fitsViewport = (page: Page) => () =>
     const el = document.documentElement
     return el.scrollWidth <= el.clientWidth
   })
+
+/**
+ * Precomputes the exact expected row counts from the same catalog + equipment
+ * data the app itself renders from, so the test can assert `toHaveCount(n)`
+ * rather than reading `.count()` off the page and comparing two live numbers
+ * (this repo's Playwright discipline: assert a settled count, don't sample
+ * one imperatively). Only the 118 generated entries are counted here — none
+ * of the 12 hand-authored customCatalog.ts additions are barbell+legs, so
+ * they don't affect either figure, but this stays honest by only claiming
+ * what it actually reads.
+ */
+const catalog = exercisesCatalog as { id: string; muscleGroup: string }[]
+const barbellCount = catalog.filter((e) => EQUIPMENT_BY_ID[e.id] === 'barbell').length
+const barbellLegsCount = catalog
+  .filter((e) => EQUIPMENT_BY_ID[e.id] === 'barbell' && e.muscleGroup === 'legs').length
 
 test.beforeEach(async ({ page }) => {
   // Playwright gives each test a fresh browser context, so IndexedDB starts
@@ -68,11 +85,31 @@ test('Recent is hidden with no history and appears after a logged set', async ({
     .locator('[data-testid="recent-option-barbell-bench-press"]')).toHaveCount(1)
 })
 
-test('no horizontal page scroll at 320px with the chip row present', async ({ page }) => {
+test('no horizontal page scroll at 320px with both chip rows present', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/')
   await page.getByTestId('start-workout').click()
   await page.getByTestId('add-exercise').click()
   await expect(page.getByTestId('muscle-chip-all')).toBeVisible()
+  await expect(page.getByTestId('equipment-chip-all')).toBeVisible()
   await expect.poll(fitsViewport(page)).toBe(true)
+})
+
+test('an equipment chip narrows the list and combining it with a muscle chip narrows further', async ({ page }) => {
+  await page.goto('/')
+  await page.getByTestId('start-workout').click()
+  await page.getByTestId('add-exercise').click()
+
+  const options = page.locator('[data-testid^="exercise-option-"]')
+  await expect(options.first()).toBeVisible()
+
+  await page.getByTestId('equipment-chip-barbell').click()
+  await expect(page.getByTestId('equipment-chip-barbell')).toHaveAttribute('aria-pressed', 'true')
+  await expect(options).toHaveCount(barbellCount)
+
+  await page.getByTestId('muscle-chip-legs').click()
+  await expect(page.getByTestId('muscle-chip-legs')).toHaveAttribute('aria-pressed', 'true')
+  await expect(options).toHaveCount(barbellLegsCount)
+  expect(barbellLegsCount).toBeLessThan(barbellCount)
+  expect(barbellLegsCount).toBeGreaterThan(0)
 })

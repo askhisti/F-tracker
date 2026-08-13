@@ -25,6 +25,36 @@ describe('filterExercises', () => {
     expect(filterExercises(ALL_EXERCISES, 'bnch', null).map((e) => e.id))
       .toContain('barbell-bench-press')
   })
+
+  it('narrows by equipment', () => {
+    const barbell = filterExercises(ALL_EXERCISES, '', null, 'barbell')
+    expect(barbell.length).toBeGreaterThan(0)
+    expect(barbell.every((e) => e.equipment === 'barbell')).toBe(true)
+    expect(barbell.length).toBeLessThan(ALL_EXERCISES.length)
+  })
+
+  it('defaults to no equipment filter when the fourth argument is omitted', () => {
+    expect(filterExercises(ALL_EXERCISES, '', null)).toHaveLength(ALL_EXERCISES.length)
+  })
+
+  it('combines query, group and equipment as a three-way AND', () => {
+    const res = filterExercises(ALL_EXERCISES, 'press', 'chest', 'barbell')
+    expect(res.length).toBeGreaterThan(0)
+    expect(res.every((e) =>
+      e.muscleGroup === 'chest' && e.equipment === 'barbell' && /press/i.test(e.name),
+    )).toBe(true)
+    // Dropping any one of the three constraints must not shrink the result —
+    // proving all three are really ANDed rather than one being ignored.
+    expect(filterExercises(ALL_EXERCISES, 'press', 'chest', 'barbell').length)
+      .toBeLessThanOrEqual(filterExercises(ALL_EXERCISES, 'press', 'chest', null).length)
+    expect(filterExercises(ALL_EXERCISES, 'press', 'chest', null).length)
+      .toBeLessThanOrEqual(filterExercises(ALL_EXERCISES, 'press', null, null).length)
+  })
+
+  it('returns nothing for an impossible muscle-group/equipment combination', () => {
+    // Every kettlebell entry in this catalog is fullBody — none is chest.
+    expect(filterExercises(ALL_EXERCISES, '', 'chest', 'kettlebell')).toEqual([])
+  })
 })
 
 describe('groupByMuscleGroup', () => {

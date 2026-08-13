@@ -3,8 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ALL_EXERCISES, exerciseById } from '../lib/exercises'
 import { filterExercises, groupByMuscleGroup } from '../engines/pickerFilter'
 import { heaviestWeightByExercise, recentExerciseIds } from '../db/repo'
-import { MUSCLE_GROUPS } from '../types'
-import type { Exercise, MuscleGroup } from '../types'
+import { EQUIPMENT, MUSCLE_GROUPS } from '../types'
+import type { Equipment, Exercise, MuscleGroup } from '../types'
 import { Button } from './Button'
 import { WeightDisplay } from './WeightDisplay'
 import styles from './ExercisePicker.module.css'
@@ -19,6 +19,16 @@ const GROUP_LABELS: Record<MuscleGroup, string> = {
   arms: 'Arms',
   core: 'Core',
   fullBody: 'Full Body',
+}
+
+const EQUIPMENT_LABELS: Record<Equipment, string> = {
+  barbell: 'Barbell',
+  dumbbell: 'Dumbbell',
+  machine: 'Machine',
+  cable: 'Cable',
+  bodyweight: 'Bodyweight',
+  kettlebell: 'Kettlebell',
+  band: 'Band',
 }
 
 interface PickerData {
@@ -43,6 +53,7 @@ export function ExercisePicker({ onPick, onCancel }: {
 }) {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState<MuscleGroup | null>(null)
+  const [equipment, setEquipment] = useState<Equipment | null>(null)
   const data = useLiveQuery(loadPickerData, [])
 
   const recentIds = data?.recentIds ?? []
@@ -50,17 +61,18 @@ export function ExercisePicker({ onPick, onCancel }: {
 
   // Recent's value is proportional to how far away the item otherwise sits.
   // Unfiltered, the exercise you just did may be 100 rows down the full
-  // catalog, so Recent earns its place at the top. Under a muscle-group
-  // chip the list is ~20 rows, and Recent would just duplicate a row
-  // already at (or near) the top — so it steps aside once the user is
-  // searching or has picked a group, rather than fighting the narrowed
-  // result for the top of the list.
+  // catalog, so Recent earns its place at the top. Under a muscle-group or
+  // equipment chip the list is much shorter, and Recent would just
+  // duplicate a row already at (or near) the top — so it steps aside once
+  // the user is searching or has picked either filter, rather than fighting
+  // the narrowed result for the top of the list.
   const recentExercises = recentIds
     .map((id) => exerciseById(id))
     .filter((e): e is Exercise => e !== undefined)
-  const showRecent = q.trim() === '' && group === null && recentExercises.length > 0
+  const showRecent = q.trim() === '' && group === null && equipment === null
+    && recentExercises.length > 0
 
-  const grouped = groupByMuscleGroup(filterExercises(ALL_EXERCISES, q, group))
+  const grouped = groupByMuscleGroup(filterExercises(ALL_EXERCISES, q, group, equipment))
 
   const renderOption = (e: Exercise, testIdPrefix: 'exercise-option' | 'recent-option') => {
     const kg = weights.get(e.id) ?? null
@@ -126,6 +138,34 @@ export function ExercisePicker({ onPick, onCancel }: {
             onClick={() => setGroup(g)}
           >
             {GROUP_LABELS[g]}
+          </button>
+        ))}
+      </div>
+
+      {/* Second monochrome row — equipment is not a load either, so it gets
+          the identical chip treatment as the muscle-group row above:
+          wraps rather than scrolls, same 44px targets, same inversion on
+          selection. */}
+      <div className={styles.chipRow} role="group" aria-label="Equipment filter">
+        <button
+          type="button"
+          data-testid="equipment-chip-all"
+          className={equipment === null ? styles.chipActive : styles.chip}
+          aria-pressed={equipment === null}
+          onClick={() => setEquipment(null)}
+        >
+          All
+        </button>
+        {EQUIPMENT.map((eq) => (
+          <button
+            key={eq}
+            type="button"
+            data-testid={`equipment-chip-${eq}`}
+            className={equipment === eq ? styles.chipActive : styles.chip}
+            aria-pressed={equipment === eq}
+            onClick={() => setEquipment(eq)}
+          >
+            {EQUIPMENT_LABELS[eq]}
           </button>
         ))}
       </div>

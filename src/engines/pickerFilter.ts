@@ -1,14 +1,16 @@
-import type { Exercise, MuscleGroup } from '../types'
+import type { Equipment, Exercise, MuscleGroup } from '../types'
 import { MUSCLE_GROUPS } from '../types'
 import { searchExercises } from '../lib/exercises'
 
-/** Search AND group, both optional. Pure: no DOM, no storage. */
+/** Search AND group AND equipment, all optional. Pure: no DOM, no storage. */
 export function filterExercises(
   all: readonly Exercise[], query: string, group: MuscleGroup | null,
+  equipment: Equipment | null = null,
 ): Exercise[] {
   const q = query.trim()
   const base = q === '' ? [...all] : searchExercises(q)
-  return group === null ? base : base.filter((e) => e.muscleGroup === group)
+  const byGroup = group === null ? base : base.filter((e) => e.muscleGroup === group)
+  return equipment === null ? byGroup : byGroup.filter((e) => e.equipment === equipment)
 }
 
 export interface MuscleGroupSection { group: MuscleGroup; exercises: Exercise[] }

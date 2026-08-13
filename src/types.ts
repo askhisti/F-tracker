@@ -6,6 +6,18 @@ export type MuscleGroup =
 export const MUSCLE_GROUPS: readonly MuscleGroup[] =
   ['chest', 'back', 'legs', 'shoulders', 'arms', 'core', 'fullBody'] as const
 
+// Spec §5 lists six values (barbell, dumbbell, machine, cable, bodyweight,
+// kettlebell). `band` is a deliberate seventh, added for Plan 2b Task 3: the
+// user's own programme includes three band movements (Terminal Knee
+// Extension, Clamshells with Band, Lateral Band Walk) that the six-value
+// list cannot file correctly — `bodyweight` would hide that they need a
+// band, `machine` would be absurd. See task-3-report.md for the ruling.
+export type Equipment =
+  | 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'band'
+
+export const EQUIPMENT: readonly Equipment[] =
+  ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'kettlebell', 'band'] as const
+
 export interface Exercise {
   id: string
   name: string
@@ -13,6 +25,7 @@ export interface Exercise {
   primaryMuscles: string[]
   secondaryMuscles: string[]
   tracks: Tracks
+  equipment: Equipment
 }
 
 export interface SystemColumns {
