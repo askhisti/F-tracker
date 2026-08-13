@@ -182,7 +182,7 @@ test('a workout started from a routine shows the authored rep target and note ve
   await expect(page.getByTestId('exercise-note')).toHaveCount(9)
   await expect(page.getByTestId('exercise-rep-target').first()).toHaveText('6-8')
   await expect(page.getByTestId('exercise-note').first())
-    .toHaveText('Work up to a hard set of 6. Stop 1 rep short of failure.')
+    .toHaveText('Heavy. Full depth. 3 min rest.')
 })
 
 test('a per-side rep target renders as authored, not as a parsed number', async ({ page }) => {
@@ -661,7 +661,7 @@ git commit -m "feat: let the training cycle be re-anchored from Settings"
 - [ ] Recent shows up to 8 genuinely recent exercises and is hidden when there is none
 - [ ] Every catalog exercise has exactly one valid `equipment` value; the three band movements are `band`
 - [ ] The cycle can be re-anchored from Settings and the change is visible on Today
-- [ ] `npm test` ≥ 290, `npm run test:e2e` ≥ 78, build clean
+- [ ] `npm test` ≥ 270, `npm run test:e2e` ≥ 75, build clean (from 249 / 65; these floors are what this plan's four tasks actually add, not an aspiration)
 - [ ] All 65 pre-existing e2e tests pass **unmodified**
 - [ ] The Task 3 audit gate passed, findings personally verified
 
