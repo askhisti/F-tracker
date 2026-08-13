@@ -1,4 +1,13 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
+
+// Matches e2e/integration.spec.ts's own helper for the same assertion:
+// boundingBox/scrollWidth-style reads do not auto-wait, so a page-level
+// overflow check must be polled rather than sampled once.
+const fitsViewport = (page: Page) => () =>
+  page.evaluate(() => {
+    const el = document.documentElement
+    return el.scrollWidth <= el.clientWidth
+  })
 
 test.beforeEach(async ({ page }) => {
   // Playwright gives each test a fresh browser context, so IndexedDB starts
@@ -32,6 +41,12 @@ test('Recent is hidden with no history and appears after a logged set', async ({
   await page.goto('/')
   await page.getByTestId('start-workout').click()
   await page.getByTestId('add-exercise').click()
+  // Anchor on the full catalog rendering first: `showRecent` is false on
+  // the very first paint regardless of history (the useLiveQuery loader
+  // hasn't resolved yet), so asserting picker-recent's absence before this
+  // settles would pass vacuously — it can't tell "no history" apart from
+  // "query still in flight".
+  await expect(page.locator('[data-testid^="exercise-option-"]')).toHaveCount(130)
   await expect(page.getByTestId('picker-recent')).toHaveCount(0)
   await page.getByTestId('exercise-search').fill('bench')
   await page.getByTestId('exercise-option-barbell-bench-press').click()
@@ -43,8 +58,12 @@ test('Recent is hidden with no history and appears after a logged set', async ({
   await expect(row.getByTestId('complete-set')).toBeDisabled()
   await page.getByTestId('add-exercise').click()
   await expect(page.getByTestId('picker-recent')).toBeVisible()
+  // Recent rows carry their own testid (recent-option-<id>), distinct from
+  // exercise-option-<id> used by the full catalog below — the same
+  // exercise appears in both sections once it has history, and reusing one
+  // testid across both would make it resolve to two nodes.
   await expect(page.getByTestId('picker-recent')
-    .locator('[data-testid="exercise-option-barbell-bench-press"]')).toHaveCount(1)
+    .locator('[data-testid="recent-option-barbell-bench-press"]')).toHaveCount(1)
 })
 
 test('no horizontal page scroll at 320px with the chip row present', async ({ page }) => {
@@ -53,7 +72,5 @@ test('no horizontal page scroll at 320px with the chip row present', async ({ pa
   await page.getByTestId('start-workout').click()
   await page.getByTestId('add-exercise').click()
   await expect(page.getByTestId('muscle-chip-all')).toBeVisible()
-  const overflows = await page.evaluate(() =>
-    document.documentElement.scrollWidth > document.documentElement.clientWidth)
-  expect(overflows).toBe(false)
+  await expect.poll(fitsViewport(page)).toBe(true)
 })

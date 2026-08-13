@@ -12,14 +12,17 @@
 .search::placeholder { color: var(--text-faint); }
 .search:focus-visible { border-color: var(--border-strong); }
 
-/* The muscle-group filter. A horizontally scrolling strip at narrow
-   widths — scoped to this row alone, never the page (see the picker
-   e2e test asserting no page-level horizontal scroll at 320px). */
+/* The muscle-group filter. Wraps onto a second row rather than scrolling —
+   at 320px / the app column, 8 chips (7 groups + All) do not fit on one
+   line, and a scrolling strip left the tail chips off-screen with no
+   affordance beyond a drag. Wrapping keeps every chip visible and also
+   removes this row as an overflow-clipping container entirely, so its
+   focus ring never needs the -2px offset trick. */
 .chipRow {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  overflow-x: auto;
   border-bottom: 1px solid var(--border);
 }
 
@@ -48,15 +51,6 @@
   border: 1px solid var(--action-bg);
 }
 
-/* `.chipRow` scrolls (overflow-x: auto), which — same trap Row.module.css
-   and RoutineEditScreen's segmented control both document — clips the
-   shared focus-visible outline drawn 2px outside the border box. Pull it
-   back inside instead of losing it. */
-.chip:focus-visible,
-.chipActive:focus-visible {
-  outline-offset: -2px;
-}
-
 .list { list-style: none; overflow-y: auto; flex: 1; }
 .sectionList { list-style: none; }
 
@@ -73,9 +67,22 @@
   gap: var(--space-3); min-height: 44px; padding: var(--space-4); text-align: left;
   border-bottom: 1px solid var(--border);
 }
+/* `.list` is overflow-y: auto, which computes overflow-x to a clipping
+   value too, making it a clip container even though nothing scrolls
+   sideways — the shared focus-visible outline drawn 2px outside the
+   border box would be clipped both sides without this offset. Same trap
+   Row.module.css documents for the same reason. */
+.option:focus-visible {
+  outline-offset: -2px;
+}
 .body { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; min-width: 0; }
 .name { color: var(--text); font-size: var(--text-m); }
-.group { color: var(--text-faint); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; }
+/* --text-dim, not --text-faint: inside Recent this caption is the SOLE
+   carrier of the muscle group (no group heading sits above a Recent row),
+   and --text-faint measures below the AA/non-text contrast floor at this
+   size (3.3:1 dark, 2.6:1 light — light fails even the 3:1 floor). See
+   EmptyState.tsx's and Row.module.css's own notes on the same token. */
+.group { color: var(--text-dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; }
 /* The one place a load tint belongs in this component — WeightDisplay
    colours itself by load tier internally; nothing here overrides that. */
 .weight { flex-shrink: 0; }

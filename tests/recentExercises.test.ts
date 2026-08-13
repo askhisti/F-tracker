@@ -98,6 +98,18 @@ describe('recentExerciseIds', () => {
     expect(await recentExerciseIds(8)).toEqual([])
   })
 
+  // The two tests above pass `limit = 8` against 2 and 0 distinct exercise
+  // ids respectively, so neither can ever exercise the `out.length ===
+  // limit` cap — a limit smaller than the available distinct ids is
+  // required to prove the cap actually stops collection.
+  it('stops collecting once the limit is reached, even with more distinct history', async () => {
+    const w = await createWorkout('W')
+    await addCompleted(w.id, 'barbell-bench-press', 100, 1000)
+    await addCompleted(w.id, 'barbell-deadlift', 140, 2000)
+    await addCompleted(w.id, 'barbell-high-bar-squat', 120, 3000)
+    expect(await recentExerciseIds(2)).toEqual(['barbell-high-bar-squat', 'barbell-deadlift'])
+  })
+
   it('returns an empty list with no history, so the section can be hidden', async () => {
     expect(await recentExerciseIds(8)).toEqual([])
   })

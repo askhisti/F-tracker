@@ -48,25 +48,27 @@ export function ExercisePicker({ onPick, onCancel }: {
   const recentIds = data?.recentIds ?? []
   const weights = data?.weights ?? new Map<string, number>()
 
-  // Recent is a shortcut for the default browsing state only. Once the user
-  // is searching or has picked a muscle group they are narrowing toward
-  // something specific, and mixing in unrelated recent items above the
-  // narrowed result would be noise rather than a shortcut — so Recent steps
-  // aside rather than fighting the active filter for the top of the list.
-  const showRecent = q.trim() === '' && group === null && recentIds.length > 0
+  // Recent's value is proportional to how far away the item otherwise sits.
+  // Unfiltered, the exercise you just did may be 100 rows down the full
+  // catalog, so Recent earns its place at the top. Under a muscle-group
+  // chip the list is ~20 rows, and Recent would just duplicate a row
+  // already at (or near) the top — so it steps aside once the user is
+  // searching or has picked a group, rather than fighting the narrowed
+  // result for the top of the list.
   const recentExercises = recentIds
     .map((id) => exerciseById(id))
     .filter((e): e is Exercise => e !== undefined)
+  const showRecent = q.trim() === '' && group === null && recentExercises.length > 0
 
   const grouped = groupByMuscleGroup(filterExercises(ALL_EXERCISES, q, group))
 
-  const renderOption = (e: Exercise) => {
+  const renderOption = (e: Exercise, testIdPrefix: 'exercise-option' | 'recent-option') => {
     const kg = weights.get(e.id) ?? null
     return (
       <li key={e.id}>
         <button
           type="button"
-          data-testid={`exercise-option-${e.id}`}
+          data-testid={`${testIdPrefix}-${e.id}`}
           className={styles.option}
           onClick={() => onPick(e.id)}
         >
@@ -94,8 +96,10 @@ export function ExercisePicker({ onPick, onCancel }: {
         <Button variant="quiet" onClick={onCancel}>Cancel</Button>
       </div>
 
-      {/* Monochrome — a muscle group is not a load. Overflow scopes to this
-          row alone so a narrow viewport never scrolls the whole page. */}
+      {/* Monochrome — a muscle group is not a load. Wraps onto a second row
+          rather than scrolling: at 8 chips (7 groups + All) a scroll
+          container hides some chips off-screen with no affordance beyond a
+          drag, which made three of the eight filters undiscoverable. */}
       <div className={styles.chipRow} role="group" aria-label="Muscle group filter">
         <button
           type="button"
@@ -125,7 +129,7 @@ export function ExercisePicker({ onPick, onCancel }: {
           <li>
             <h2 className={styles.heading}>Recent</h2>
             <ul data-testid="picker-recent" className={styles.sectionList}>
-              {recentExercises.map(renderOption)}
+              {recentExercises.map((e) => renderOption(e, 'recent-option'))}
             </ul>
           </li>
         )}
@@ -133,7 +137,7 @@ export function ExercisePicker({ onPick, onCancel }: {
           <li key={section.group}>
             <h2 className={styles.heading}>{GROUP_LABELS[section.group]}</h2>
             <ul className={styles.sectionList}>
-              {section.exercises.map(renderOption)}
+              {section.exercises.map((e) => renderOption(e, 'exercise-option'))}
             </ul>
           </li>
         ))}
