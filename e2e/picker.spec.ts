@@ -11,6 +11,22 @@ const fitsViewport = (page: Page) => () =>
     return el.scrollWidth <= el.clientWidth
   })
 
+// `.sheet` is `position: fixed; inset: 0`, and a fixed-position box's own
+// internal overflow never propagates up to the initial containing block —
+// measured directly: forcing both chip rows to `flex-wrap: nowrap` left them
+// overflowing their own boxes by 308px and 393px while `fitsViewport` above
+// kept reading 320/320 unchanged. So `fitsViewport` alone cannot see a chip
+// row that has stopped wrapping; it only catches something escaping the
+// fixed sheet entirely (e.g. `.sheet` losing `position: fixed`). This checks
+// each `[role="group"]` chip row directly, which the page-level poll cannot
+// substitute for. Kept alongside `fitsViewport`, not instead of it — that
+// poll still guards page-level regressions outside the sheet.
+const chipRowsFitTheirOwnBox = (page: Page) => () =>
+  page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>('[role="group"]'))
+      .every((row) => row.scrollWidth <= row.clientWidth),
+  )
+
 /**
  * Precomputes the exact expected row counts from the same catalog + equipment
  * data the app itself renders from, so the test can assert `toHaveCount(n)`
@@ -93,6 +109,10 @@ test('no horizontal page scroll at 320px with both chip rows present', async ({ 
   await expect(page.getByTestId('muscle-chip-all')).toBeVisible()
   await expect(page.getByTestId('equipment-chip-all')).toBeVisible()
   await expect.poll(fitsViewport(page)).toBe(true)
+  // fitsViewport alone can't see inside `.sheet` (position: fixed) — see the
+  // comment on chipRowsFitTheirOwnBox above. This is the assertion that
+  // actually proves each chip row itself doesn't overflow its own box.
+  await expect.poll(chipRowsFitTheirOwnBox(page)).toBe(true)
 })
 
 test('an equipment chip narrows the list and combining it with a muscle chip narrows further', async ({ page }) => {

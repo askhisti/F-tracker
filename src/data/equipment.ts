@@ -98,7 +98,9 @@ export const EQUIPMENT_BY_ID: Record<string, Equipment> = {
   // box squat with accommodating-resistance bands attached to the bar/rack
   // for reverse-band tension. The tracked "weight" is the barbell load; the
   // band is an accessory, not itself a loggable value, so barbell (not
-  // band) is the pick.
+  // band) is the pick. Known gap: this is the one catalog name that
+  // literally contains "Band" but is NOT filed as `band` — a user filtering
+  // for `band` equipment will not see it here, by design, not omission.
   'reverse-band-box-squat': 'barbell',
   // AMBIGUOUS: dumbbell vs. barbell. Most commonly loaded by holding a
   // dumbbell in each hand; tracks: repsWeight confirms it is loaded.
@@ -246,6 +248,10 @@ export const EQUIPMENT_BY_ID: Record<string, Equipment> = {
   'forearm-plank': 'bodyweight',
   'side-plank': 'bodyweight',
   'hollow-body-hold': 'bodyweight',
+  // Known gap, not an oversight: the programme prescription itself permits
+  // either ("Cable or band" — WorkoutPlan.swift:102), but the catalog name
+  // states "Cable" and the name-agreement rule forces `cable` here — `band`
+  // is not reachable for this id even though the user may sometimes use one.
   'cable-pallof-press': 'cable',
 
   // --- Full Body ---
@@ -281,12 +287,20 @@ export const EQUIPMENT_BY_ID: Record<string, Equipment> = {
   'clamshells-with-band': 'band',
   // WorkoutModels.swift:469 ExerciseVisualMetadata: .bodyweight.
   'dead-bug': 'bodyweight',
-  // AMBIGUOUS: bodyweight vs. dumbbell. customCatalog.ts's own tracks
-  // comment on this id already documents the call this module follows for
-  // consistency: "'12 each leg' on a 40-50cm box ... is commonly unloaded."
+  // AMBIGUOUS: bodyweight vs. dumbbell. Counter-signal: legacy
+  // WorkoutModels.swift:473 ExerciseVisualMetadata marks this `.weight`, the
+  // opposite of the pick below. customCatalog.ts's own tracks comment on
+  // this id already documents overriding that same legacy `.weight` type for
+  // completion-blocking reasons ("'12 each leg' on a 40-50cm box ... is
+  // commonly unloaded" — an explicit DEVIATION from `.weight`), and this
+  // module follows that same documented call for `equipment` too, for
+  // consistency, over the legacy signal.
   'step-ups': 'bodyweight',
-  // AMBIGUOUS: bodyweight vs. dumbbell — same "commonly unloaded" reasoning
-  // customCatalog.ts documents for Step-Ups, applied here for consistency.
+  // AMBIGUOUS: bodyweight vs. dumbbell. Counter-signal: legacy
+  // WorkoutModels.swift:475 ExerciseVisualMetadata also marks this `.weight`
+  // — same situation as Step-Ups above, and the same "commonly unloaded"
+  // override reasoning customCatalog.ts documents, applied here for
+  // consistency rather than re-deriving it.
   'calf-raise-single-leg': 'bodyweight',
   // Seated toe raise off a bench edge — ordinarily unloaded.
   'tibialis-anterior-raise': 'bodyweight',
