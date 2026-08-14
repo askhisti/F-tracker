@@ -9,6 +9,10 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('logs a barbell lift and a timed hold, then persists across reload', async ({ page }) => {
+  // Measured at 17.2s under default-worker contention (2026-08-14 run) —
+  // near the 20s global line. Own per-test headroom rather than raising the
+  // global, so contention elsewhere in the suite stays visible.
+  test.setTimeout(45_000)
   await page.getByTestId('start-workout').click()
 
   // A reps x weight exercise

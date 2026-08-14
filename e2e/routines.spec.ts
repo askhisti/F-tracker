@@ -81,6 +81,10 @@ async function logAndFinishSession(page: Page, exerciseQuery: string, exerciseId
 }
 
 test('the seeded six-day programme is visible, with rest days marked distinct and unstartable-looking', async ({ page }) => {
+  // Measured at 13.2s under default-worker contention (2026-08-14 run) —
+  // near the 20s global line. Own per-test headroom rather than raising the
+  // global, so contention elsewhere in the suite stays visible.
+  test.setTimeout(45_000)
   await expect(page.getByTestId('routine-item')).toHaveCount(6)
   await expect(page.getByTestId('routines-screen')).toContainText('Lower A')
   await expect(page.getByTestId('routines-screen')).toContainText('Upper A')
@@ -169,6 +173,10 @@ test('the Kind control has a visible, non-clipped focus ring when tabbed to', as
 })
 
 test("different routines' spines are tinted by their own heaviest logged weight, not just any weight", async ({ page }) => {
+  // Measured at 19.6s under default-worker contention (2026-08-14 run) —
+  // near the 20s global line. Own per-test headroom rather than raising the
+  // global, so contention elsewhere in the suite stays visible.
+  test.setTimeout(45_000)
   // Ruling B (F1): a routine's tier comes from ITS OWN exercises' history
   // only. Logging a much heavier squat (Lower A) than bench (Upper A)
   // should produce two visibly different tiers — a bug that mapped every
@@ -191,6 +199,10 @@ test("different routines' spines are tinted by their own heaviest logged weight,
 })
 
 test('creating a routine opens the edit screen and the saved routine appears in the list', async ({ page }) => {
+  // Measured at 17.4s under default-worker contention (2026-08-14 run) —
+  // near the 20s global line. Own per-test headroom rather than raising the
+  // global, so contention elsewhere in the suite stays visible.
+  test.setTimeout(45_000)
   await page.getByTestId('new-routine').click()
   await expect(page.getByTestId('routine-edit-screen')).toBeVisible()
   await expect(page.getByTestId('routine-name')).toHaveValue('')

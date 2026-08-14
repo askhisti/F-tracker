@@ -65,6 +65,11 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('shows the whole catalog with no 60-item cap', async ({ page }) => {
+  // Measured at 18.5s under default-worker contention (2026-08-14 run) —
+  // near the 20s global line (130 rendered rows is real DOM weight). Own
+  // per-test headroom rather than raising the global, so contention
+  // elsewhere in the suite stays visible.
+  test.setTimeout(45_000)
   await page.goto('/')
   await page.getByTestId('start-workout').click()
   await page.getByTestId('add-exercise').click()
@@ -85,6 +90,10 @@ test('a muscle chip narrows the list and only that chip reads selected', async (
 })
 
 test('Recent is hidden with no history and appears after a logged set', async ({ page }) => {
+  // Measured at 12.7s under default-worker contention (2026-08-14 run) —
+  // near the 20s global line. Own per-test headroom rather than raising the
+  // global, so contention elsewhere in the suite stays visible.
+  test.setTimeout(45_000)
   await page.goto('/')
   await page.getByTestId('start-workout').click()
   await page.getByTestId('add-exercise').click()

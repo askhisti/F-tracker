@@ -43,6 +43,10 @@ async function logAndFinishSession(page: Page, weightKg: number, reps = 1) {
 }
 
 test('each of the five tabs opens its screen and marks aria-current', async ({ page }) => {
+  // Measured at 17.2s under default-worker contention (2026-08-14 run) —
+  // near the 20s global line. Own per-test headroom rather than raising the
+  // global, so contention elsewhere in the suite stays visible.
+  test.setTimeout(45_000)
   // Today has no screen-level testid; it's identified by start-workout.
   await expect(page.getByTestId('start-workout')).toBeVisible()
   await expect(page.getByTestId('tab-today')).toHaveAttribute('aria-current', 'page')
@@ -99,6 +103,10 @@ test('every screen renders on an empty database without crashing', async ({ page
 })
 
 test('progress stays honest below three sessions', async ({ page }) => {
+  // Measured at 18.3s under default-worker contention (2026-08-14 run) —
+  // near the 20s global line. Own per-test headroom rather than raising the
+  // global, so contention elsewhere in the suite stays visible.
+  test.setTimeout(45_000)
   await logAndFinishSession(page, 100)
   await logAndFinishSession(page, 110)
 
@@ -115,6 +123,10 @@ test('progress stays honest below three sessions', async ({ page }) => {
 })
 
 test('the load spine renders visibly on a session row', async ({ page }) => {
+  // Measured at 16.7s under default-worker contention (2026-08-14 run) —
+  // near the 20s global line. Own per-test headroom rather than raising the
+  // global, so contention elsewhere in the suite stays visible.
+  test.setTimeout(45_000)
   await logAndFinishSession(page, 140)
 
   await expect(page.getByTestId('session-item')).toHaveCount(1)

@@ -8,6 +8,10 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('changing the cycle start date changes what Today says to train', async ({ page }) => {
+  // Measured at 21.3s under default-worker contention (2026-08-14 run) —
+  // over the 20s global line. Own per-test headroom rather than raising the
+  // global, so contention elsewhere in the suite stays visible.
+  test.setTimeout(45_000)
   await expect(page.getByTestId('todays-routine')).toContainText('Lower A')
   await page.getByTestId('tab-settings').click()
 
