@@ -2,19 +2,89 @@
   position: fixed; inset: 0; max-width: var(--col-max); margin-inline: auto;
   background: var(--bg); display: flex; flex-direction: column; z-index: 10;
 }
+/* Test-only readiness marker — never seen, never laid out. */
+.ready { display: none; }
 .head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--border); }
 .search {
-  flex: 1; min-height: 44px; padding: var(--space-3);
+  flex: 1; min-width: 0; min-height: 44px; padding: var(--space-3);
   background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-s);
   color: var(--text); font-size: var(--text-m);
   transition: border-color var(--dur-fast) var(--spring);
 }
 .search::placeholder { color: var(--text-faint); }
 .search:focus-visible { border-color: var(--border-strong); }
+
+/* The muscle-group filter. Wraps onto a second row rather than scrolling —
+   at 320px / the app column, 8 chips (7 groups + All) do not fit on one
+   line, and a scrolling strip left the tail chips off-screen with no
+   affordance beyond a drag. Wrapping keeps every chip visible and also
+   removes this row as an overflow-clipping container entirely, so its
+   focus ring never needs the -2px offset trick. */
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Monochrome, exactly like RoutineEditScreen's Kind segmented control —
+   a muscle group is not a load, so the selected chip inverts to
+   chalk-on-iron rather than taking on any tint. */
+.chip,
+.chipActive {
+  flex: none;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-s);
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--spring), color var(--dur-fast) var(--spring);
+}
+.chip {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+.chipActive {
+  background: var(--action-bg);
+  color: var(--action-text);
+  border: 1px solid var(--action-bg);
+}
+
 .list { list-style: none; overflow-y: auto; flex: 1; }
+.sectionList { list-style: none; }
+
+.heading {
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
 .option {
   display: flex; justify-content: space-between; align-items: center; width: 100%;
-  min-height: 44px; padding: var(--space-4); text-align: left; border-bottom: 1px solid var(--border);
+  gap: var(--space-3); min-height: 44px; padding: var(--space-4); text-align: left;
+  border-bottom: 1px solid var(--border);
 }
+/* `.list` is overflow-y: auto, which computes overflow-x to a clipping
+   value too, making it a clip container even though nothing scrolls
+   sideways — the shared focus-visible outline drawn 2px outside the
+   border box would be clipped both sides without this offset. Same trap
+   Row.module.css documents for the same reason. */
+.option:focus-visible {
+  outline-offset: -2px;
+}
+.body { display: flex; flex-direction: column; gap: var(--space-1); flex: 1; min-width: 0; }
 .name { color: var(--text); font-size: var(--text-m); }
-.group { color: var(--text-faint); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; }
+/* --text-dim, not --text-faint: inside Recent this caption is the SOLE
+   carrier of the muscle group (no group heading sits above a Recent row),
+   and --text-faint measures below the AA/non-text contrast floor at this
+   size (3.3:1 dark, 2.6:1 light — light fails even the 3:1 floor). See
+   EmptyState.tsx's and Row.module.css's own notes on the same token. */
+.group { color: var(--text-dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; }
+/* The one place a load tint belongs in this component — WeightDisplay
+   colours itself by load tier internally; nothing here overrides that. */
+.weight { flex-shrink: 0; }

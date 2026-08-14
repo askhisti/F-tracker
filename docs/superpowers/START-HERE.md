@@ -1,14 +1,16 @@
 # START HERE
 
-**Last updated:** 2026-08-11
-**State:** Plan 2a is **complete** on branch `plan2a-routines` (not `main`), including its final whole-branch
-review's fix wave. **249 unit tests, 65 e2e, `tsc --noEmit && vite build` clean.** Awaiting merge to `main`.
-**Next action:** merge — see `superpowers:finishing-a-development-branch`. **Read
-[`PLAN2A-COMPLETE.md`](PLAN2A-COMPLETE.md) first** — it carries the three user rulings that amended the plan
-mid-flight, the follow-up list in value order, and the lessons this plan paid for.
+**Last updated:** 2026-08-14
+**State:** Plans 1, 1b, 2a and 2b all **complete and merged to `main`**. **273 unit tests, 76 e2e, `tsc --noEmit &&
+vite build` clean.**
+**Next action:** Plan 2c (the logging loop — rest timer, last-session pre-fill, PR detection, progression nudge,
+plate maths). **Read [`PLAN2B-COMPLETE.md`](PLAN2B-COMPLETE.md) and [`PLAN2A-COMPLETE.md`](PLAN2A-COMPLETE.md)
+first** — between them they carry three user rulings that override plan text, the follow-up list in value order,
+and the lessons both plans paid for.
 
-> `main` is still at 31 commits (93 unit tests) and is untouched. All Plan 2a work lives on `plan2a-routines`
-> and has not been merged — see `superpowers:finishing-a-development-branch` when ready.
+> **The app has never run on iOS Safari**, which is the actual target device — everything has been measured in
+> Chromium. `PLAN2B-COMPLETE.md` follow-up 1 names the specific risks and is the checklist for a real-device
+> session. Do that before Plan 4.
 
 This is the single entry point. There are several documents in this folder and two of them are obsolete — read this one first.
 
@@ -30,8 +32,8 @@ A personal gym training log for one user (Anup), migrating **off** an unbuildabl
 cd "c:\Users\a.khisti\Desktop\Fitness tracker"
 npm run dev              # http://localhost:5173
 npm run dev -- --host    # then open the printed LAN address on a phone
-npm test                 # 249 unit tests (vitest)
-npm run test:e2e         # 65 browser flows (Playwright, chromium installed)
+npm test                 # 273 unit tests (vitest)
+npm run test:e2e         # 76 browser flows (Playwright, chromium only — no webkit project)
 npm run build            # tsc --noEmit && vite build
 ```
 
@@ -45,7 +47,8 @@ npm run build            # tsc --noEmit && vite build
 | [`specs/2026-08-06-routines-and-picker-design.md`](specs/2026-08-06-routines-and-picker-design.md) | Current — corrected routines model, and the picker design |
 | [`PLAN1-COMPLETE.md`](PLAN1-COMPLETE.md) | Done — foundation, and its follow-up list |
 | [`PLAN1B-COMPLETE.md`](PLAN1B-COMPLETE.md) | Done — app shell and design, and its follow-up list |
-| [`PLAN2A-COMPLETE.md`](PLAN2A-COMPLETE.md) | **Done — read this before touching routines.** Three user rulings, the follow-up list, and the lessons |
+| [`PLAN2B-COMPLETE.md`](PLAN2B-COMPLETE.md) | **Done — read this first of the two.** Notes in the workout, the picker, equipment, cycle anchoring; follow-ups and lessons |
+| [`PLAN2A-COMPLETE.md`](PLAN2A-COMPLETE.md) | **Done — read this before touching routines.** Three user rulings that still override plan text, plus its follow-up list |
 | [`plans/2026-08-06-plan2a-routines.md`](plans/2026-08-06-plan2a-routines.md) | Done — the plan itself; superseded in three places by the rulings above |
 | `HANDOFF.md`, `FINAL_REPORT.md` | **OBSOLETE.** Swift-era. They tell you to build on a Mac. Ignore. |
 
@@ -57,7 +60,11 @@ Six screens, tab navigation, a full logging loop, and the user's authored 6-day 
   named start-from-routine control, plus start/resume a free-lift workout and the 5 most recent sessions with
   load spines. A rest day shows its own title and rest-day actions with no start control. No cycle anchor yet
   (fresh install, or after "Delete all data") is an honest absence, not a placeholder card.
-- **Workout** — add exercises, log sets, finish. Set rows adapt to the exercise: a bench press asks kg+reps, a plank asks seconds only, a farmer's walk asks both
+- **Workout** — add exercises, log sets, finish. Set rows adapt to the exercise: a bench press asks kg+reps, a plank
+  asks seconds only, a farmer's walk asks both. Started from a routine, each exercise shows its **authored rep target
+  and coaching note verbatim** — the notes are on screen at the moment they matter
+- **Exercise picker** — search (substring + subsequence, so `bnch` finds the bench press), muscle-group and equipment
+  filter chips, the 8 most recently logged exercises, your best set per exercise, and **all 130 exercises** with no cap
 - **Routines** — the seeded six-day programme (Lower A/B, Upper A/B, two Rest days), each row tinted by its
   own heaviest logged working weight. Create, edit (name/subtitle/kind/minutes, exercises, sections, reorder),
   and delete, all with a working two-step confirm

@@ -1,16 +1,27 @@
 import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { Button } from '../components/Button'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { SetRow } from '../components/SetRow'
 import { useActiveWorkout } from '../hooks/useActiveWorkout'
 import { exerciseById } from '../lib/exercises'
 import type { SetLog } from '../types'
-import { listSets, updateSet } from '../db/repo'
+import { listSets, routineTargetsFor, updateSet } from '../db/repo'
 import styles from './WorkoutScreen.module.css'
 
 export function WorkoutScreen({ onFinished }: { onFinished: () => void }) {
   const { workout, sets, addExerciseSet, completeSet, finish } = useActiveWorkout()
   const [picking, setPicking] = useState(false)
+
+  // routineTargetsFor is read-only, so it's safe inside a useLiveQuery
+  // querier (contrast getSettings, which opens an 'rw' transaction and would
+  // blank the app here — see that function's own doc comment). Keyed on
+  // routineId so it only reloads when the workout itself changes, not on
+  // every set edit.
+  const targets = useLiveQuery(
+    () => routineTargetsFor(workout?.routineId),
+    [workout?.routineId],
+  )
 
   if (!workout) return null
 
@@ -78,9 +89,20 @@ export function WorkoutScreen({ onFinished }: { onFinished: () => void }) {
               </section>
             )
           }
+          const target = targets?.get(ex.id)
           return (
             <section key={order} className={styles.block}>
               <h2 className={styles.exName}>{ex.name}</h2>
+              {target && (
+                <p className={styles.repTarget} data-testid="exercise-rep-target">
+                  {target.repTargetText}
+                </p>
+              )}
+              {target && target.note !== '' && (
+                <p className={styles.note} data-testid="exercise-note">
+                  {target.note}
+                </p>
+              )}
               {group.map((s, i) => (
                 <SetRow
                   key={s.id} index={i} tracks={ex.tracks}

@@ -1,11 +1,52 @@
 import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { PageHeader } from '../components/PageHeader'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
-import { wipeAllData } from '../db/repo'
+import { getSettingsSnapshot, listRoutines, patchSettings, wipeAllData } from '../db/repo'
+import { todayLocal } from '../db/seed'
+import { todaysRoutine } from '../engines/cycle'
 import styles from './SettingsScreen.module.css'
 
 type DeleteState = 'idle' | 'confirming' | 'deleting' | 'done' | 'error'
+
+interface CycleAnchorData {
+  /** null when there is no anchor yet (e.g. right after "Delete all data",
+   *  before the app has re-seeded) — an honest absence, not a placeholder. */
+  cycleStartDate: string | null
+  /** The routine today resolves to under the CURRENT anchor, or null if
+   *  there is no anchor or no cycle routine resolves. */
+  todaysRoutineName: string | null
+}
+
+/** True only for a genuine local 'YYYY-MM-DD' string — not merely a non-null
+ *  value. `AppSettings.cycleStartDate` is typed `string | null`, but nothing
+ *  enforces that at the storage boundary (see `todaysRoutine`'s callers and
+ *  e2e/today.spec.ts's own corruption tests, which write a raw number into
+ *  this exact field). `todaysRoutine`'s `utcMidnight` calls `dateStr.split`
+ *  and throws a `TypeError` given anything else, which would otherwise crash
+ *  this card's `useLiveQuery` — and, unlike Today, Settings is the app's one
+ *  required escape hatch (see `wipeAllData`'s doc comment), so it must
+ *  survive exactly this corruption rather than propagate the throw. */
+function isLocalDateString(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+}
+
+/**
+ * Mirrors TodayScreen's own `loadTodayCycleData`: `getSettingsSnapshot`
+ * (never `getSettings`, which opens an `'rw'` transaction and throws
+ * `ReadOnlyError` under `useLiveQuery`'s read-only tracking context) plus
+ * `listRoutines` and the shared `todaysRoutine` engine, so this card shows
+ * exactly the routine Today would resolve to right now, not a re-derived
+ * guess at it.
+ */
+async function loadCycleAnchorData(): Promise<CycleAnchorData> {
+  const [settings, routines] = await Promise.all([getSettingsSnapshot(), listRoutines()])
+  const rawCycleStartDate = settings?.cycleStartDate ?? null
+  const cycleStartDate = isLocalDateString(rawCycleStartDate) ? rawCycleStartDate : null
+  const routine = cycleStartDate === null ? null : todaysRoutine(routines, cycleStartDate, todayLocal())
+  return { cycleStartDate, todaysRoutineName: routine?.name ?? null }
+}
 
 /**
  * Settings. Only the danger-zone delete is wired to anything real — units,
@@ -27,6 +68,9 @@ type DeleteState = 'idle' | 'confirming' | 'deleting' | 'done' | 'error'
  */
 export function SettingsScreen() {
   const [state, setState] = useState<DeleteState>('idle')
+  const [cycleSaveError, setCycleSaveError] = useState(false)
+
+  const cycleData = useLiveQuery(loadCycleAnchorData, [])
 
   const handleConfirmDelete = async () => {
     setState('deleting')
@@ -35,6 +79,27 @@ export function SettingsScreen() {
       setState('done')
     } catch {
       setState('error')
+    }
+  }
+
+  /**
+   * `<input type="date">` already hands back a local 'YYYY-MM-DD' string —
+   * never `toISOString()`, which is UTC and would shift the day for a user
+   * in UTC+1/+2. An empty value (the field cleared mid-edit) is not a valid
+   * anchor, so it is ignored rather than written.
+   *
+   * `catch`ing this write matters here specifically: a silent unhandled
+   * rejection is a failure mode this codebase has shipped twice (an
+   * uncaught seed rejection blanking the whole app, and a save button that
+   * did nothing) — this mirrors `handleConfirmDelete`'s own pattern above.
+   */
+  const handleCycleStartDateChange = async (value: string) => {
+    setCycleSaveError(false)
+    if (value === '') return
+    try {
+      await patchSettings({ cycleStartDate: value })
+    } catch {
+      setCycleSaveError(true)
     }
   }
 
@@ -59,6 +124,24 @@ export function SettingsScreen() {
             </div>
           </div>
           <p className={styles.hint}>These are hardcoded defaults; there is no settings screen for them yet.</p>
+        </Card>
+
+        <Card>
+          <div className={styles.cycleField}>
+            <label className={styles.label} htmlFor="cycle-start-date-input">Cycle start date</label>
+            <input
+              id="cycle-start-date-input"
+              type="date"
+              data-testid="cycle-start-date"
+              className={styles.dateInput}
+              value={cycleData?.cycleStartDate ?? ''}
+              onChange={(e) => void handleCycleStartDateChange(e.target.value)}
+            />
+          </div>
+          <p data-testid="cycle-today-name" className={styles.cycleToday}>
+            {cycleData?.todaysRoutineName ? `Today: ${cycleData.todaysRoutineName}` : 'No routine scheduled for today.'}
+          </p>
+          {cycleSaveError && <p className={styles.message}>Could not save the cycle start date. Try again.</p>}
         </Card>
 
         <Card>

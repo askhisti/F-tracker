@@ -56,6 +56,7 @@ export async function createWorkout(name: string): Promise<Workout> {
       endedAt: null,
       status: 'active',
       notes: '',
+      routineId: null,
       ...stamp(),
     }
     await db.workouts.add(w)
@@ -211,6 +212,26 @@ export async function listRoutineExercises(routineId: string): Promise<RoutineEx
   const rows = await db.routineExercises.where('routineId').equals(routineId).toArray()
   const sorted = rows.filter((e) => !e.deleted).sort((a, b) => a.sortOrder - b.sortOrder)
   return regroupBySection(sorted)
+}
+
+/**
+ * The authored rep target text and coaching note for each exercise in a
+ * routine, keyed by exercise id. `repTargetText` is the verbatim authored
+ * string — spec §2.1 forbids ever showing a parsed value to the user.
+ *
+ * A routine can list the same exercise twice; the first occurrence wins,
+ * which matches the order the workout's set rows were created in.
+ */
+export async function routineTargetsFor(
+  routineId: string | null | undefined,
+): Promise<Map<string, { repTargetText: string; note: string }>> {
+  const out = new Map<string, { repTargetText: string; note: string }>()
+  if (!routineId) return out
+  for (const ex of await listRoutineExercises(routineId)) {
+    if (out.has(ex.exerciseId)) continue
+    out.set(ex.exerciseId, { repTargetText: ex.repTarget.text, note: ex.note })
+  }
+  return out
 }
 
 /**
@@ -383,6 +404,24 @@ export function heaviestWeightForRoutine(
   return heaviest
 }
 
+/**
+ * The most recently *completed* exercise ids, newest first, de-duplicated.
+ * Warm-ups count here — this answers "what have you touched lately", not
+ * "how heavy", so the warm-up exclusion that applies to weight maps
+ * (heaviestWeightByExercise) is deliberately not applied.
+ */
+export async function recentExerciseIds(limit: number): Promise<string[]> {
+  const rows = (await db.sets.toArray())
+    .filter((s) => !s.deleted && s.completed && s.completedAt !== null)
+    .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0))
+  const out: string[] = []
+  for (const s of rows) {
+    if (!out.includes(s.exerciseId)) out.push(s.exerciseId)
+    if (out.length === limit) break
+  }
+  return out
+}
+
 // --- Today / cycle (Task 7) --------------------------------------------------
 
 /**
@@ -420,6 +459,7 @@ export async function startWorkoutFromRoutine(routine: Routine): Promise<Workout
       endedAt: null,
       status: 'active',
       notes: '',
+      routineId: routine.id,
       ...stamp(),
     }
     await db.workouts.add(w)

@@ -47,6 +47,43 @@
   font-size: var(--text-m);
 }
 
+.cycleField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Editable value, so chalk on iron — plain --text on --bg-sunken, never a
+   load tint. Colour means load everywhere else in this app; tinting an
+   input here would misread as a validation state. */
+.dateInput {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-3);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  color: var(--text);
+  /* 16px, not --text-m (15px): iOS Safari auto-zooms the page on focus for
+     any text input under 16px, and index.html correctly does not suppress
+     that zoom — so the page would zoom in on tap and never zoom back out.
+     Hardcoded rather than a token: no existing --text-* step lands on 16px. */
+  font-size: 16px;
+  font-family: inherit;
+  transition: border-color var(--dur-fast) var(--spring);
+}
+
+.dateInput:focus-visible {
+  border-color: var(--border-strong);
+}
+
+.cycleToday {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  margin-top: var(--space-3);
+}
+
 .dangerLabel {
   color: var(--text-dim);
   font-size: var(--text-xs);

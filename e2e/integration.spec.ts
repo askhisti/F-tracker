@@ -241,6 +241,10 @@ test.beforeEach(async ({ page }) => {
 // ---------------------------------------------------------------------------
 
 test('RULING C: started from Upper B, Russian Twists completes with no weight and Pallof Press takes reps', async ({ page }) => {
+  // Measured at 24.3s under default-worker contention (2026-08-14 run) —
+  // over the 20s global line. Own per-test headroom rather than raising the
+  // global, so contention elsewhere in the suite stays visible.
+  test.setTimeout(45_000)
   // Upper B is cycleDay 5, so an anchor 4 days ago resolves today to it.
   await setCycleStartDateOffset(page, 4)
   await page.reload()
@@ -303,6 +307,14 @@ test('RULING C: started from Upper B, Russian Twists completes with no weight an
 // ---------------------------------------------------------------------------
 
 test('all 6 routines and 40 slots survive seeding, with every note, rep target and target-set count byte-identical to the source', async ({ page }) => {
+  // Genuinely heavy, not flaky: this opens 4 routine-edit screens (the other
+  // 2 are rest days with no exercises) and asserts 4 fields each across all
+  // 40 slots — one full navigation-and-read cycle per screen. 18.6s alone,
+  // measured over the 20s global default's remaining headroom under
+  // multi-worker contention. A per-test bump, not a global one, so
+  // contention elsewhere in the suite stays visible rather than being
+  // silently absorbed by a bigger global budget.
+  test.setTimeout(60_000)
   expect(SOURCE).toHaveLength(6)
   expect(SOURCE.reduce((n, r) => n + r.slots.length, 0)).toBe(40)
 
@@ -389,6 +401,11 @@ test('the rep-target outliers and the per-side wordings render as authored, neve
 // ---------------------------------------------------------------------------
 
 test('no data-testid collides on any surface the plan touched', async ({ page }) => {
+  // Measured at 19.7s under default-worker contention (2026-08-14 run) —
+  // near the 20s global line (five screens plus the picker, each rescanned).
+  // Own per-test headroom rather than raising the global, so contention
+  // elsewhere in the suite stays visible.
+  test.setTimeout(45_000)
   // Today, with the seeded card and daily actions.
   await expect(page.getByTestId('todays-routine')).toBeVisible()
   await expect(page.getByTestId('daily-action')).toHaveCount(4)
