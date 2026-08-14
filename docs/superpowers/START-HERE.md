@@ -124,8 +124,9 @@ Highest value first. Full lists are in the two `*-COMPLETE.md` files.
 ## 9. Roadmap
 
 - **Plan 2a — Routines.** Done. Ported the user's authored 6-day programme, fixed the data model, built create/edit/reorder/delete, wired Today to the cycle, added daily actions.
-- **Plan 2b — Exercise picker.** ← next. Muscle-group and equipment filters, recents, per-exercise history. Needs `equipment` authored across all 118 entries first.
-- **Plan 2c — The logging loop.** Last-session pre-fill, auto rest timer, PR detection, progression nudge, plate calculator, warm-up generation, supersets, RPE.
+- **Plan 2b — Exercise picker, and notes in the workout.** Done. See [`PLAN2B-COMPLETE.md`](PLAN2B-COMPLETE.md).
+- **Plan 2c — The in-set loop.** ← next. Editable bar weight/plates/rest default + the 16px input floor, last-session pre-fill, rest timer, PR detection, plate maths. Plan: [`plans/2026-08-14-plan2c-logging-loop.md`](plans/2026-08-14-plan2c-logging-loop.md).
+- **Plan 2d — The smart layer.** `defaultIncrement` and `isUnilateral` authored across the catalog (audit gate), progression nudge, warm-up generation, supersets, RPE. **The nudge cannot be built before `defaultIncrement` exists** — spec §5.2 requires rounding to an achievable plate loading using a per-exercise increment. The roadmap originally packed all of this into 2c; it is eight features across a settings expansion, two hand-authored data fields, five engines and a schema change, so it was split.
 - **Plan 3 — Depth.** Routine building refinements, History month navigation, Progress charts.
 - **Plan 4 — Sync and ship.** Apps Script endpoint, Sheets sync, PWA install, deploy to Cloudflare Pages. See the original spec §7, and its four documented forward risks in `PLAN1-COMPLETE.md`.
 
