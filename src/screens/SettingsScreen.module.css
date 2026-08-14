@@ -47,6 +47,37 @@
   font-size: var(--text-m);
 }
 
+.cycleField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Editable value, so chalk on iron — plain --text on --bg-sunken, never a
+   load tint. Colour means load everywhere else in this app; tinting an
+   input here would misread as a validation state. */
+.dateInput {
+  min-height: 44px;
+  padding: var(--space-3);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  color: var(--text);
+  font-size: var(--text-m);
+  font-family: inherit;
+  transition: border-color var(--dur-fast) var(--spring);
+}
+
+.dateInput:focus-visible {
+  border-color: var(--border-strong);
+}
+
+.cycleToday {
+  color: var(--text-dim);
+  font-size: var(--text-s);
+  margin-top: var(--space-3);
+}
+
 .dangerLabel {
   color: var(--text-dim);
   font-size: var(--text-xs);

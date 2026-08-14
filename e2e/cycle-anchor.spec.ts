@@ -1,0 +1,34 @@
+import { test, expect } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => {
+  // Fresh IndexedDB per test — the seeder runs on this very first load and
+  // anchors cycleStartDate to today, so "today" always resolves to cycleDay
+  // 1 (Lower A) with no further setup.
+  await page.goto('/')
+})
+
+test('changing the cycle start date changes what Today says to train', async ({ page }) => {
+  await expect(page.getByTestId('todays-routine')).toContainText('Lower A')
+  await page.getByTestId('tab-settings').click()
+
+  const today = new Date()
+  const shifted = new Date(today.getTime() - 86_400_000)
+  const shiftedIso = `${shifted.getFullYear()}-${String(shifted.getMonth() + 1).padStart(2, '0')}-${String(shifted.getDate()).padStart(2, '0')}`
+
+  await page.getByTestId('cycle-start-date').fill(shiftedIso)
+  await expect(page.getByTestId('cycle-today-name')).toContainText('Upper A')
+
+  await page.getByTestId('tab-today').click()
+  await expect(page.getByTestId('todays-routine')).toContainText('Upper A')
+  await expect(page.getByTestId('start-routine')).toHaveText('Start Upper A')
+})
+
+test('the anchor survives a reload', async ({ page }) => {
+  await page.getByTestId('tab-settings').click()
+  await page.getByTestId('cycle-start-date').fill('2026-01-02')
+  await expect(page.getByTestId('cycle-today-name')).not.toHaveText('')
+
+  await page.reload()
+  await page.getByTestId('tab-settings').click()
+  await expect(page.getByTestId('cycle-start-date')).toHaveValue('2026-01-02')
+})
