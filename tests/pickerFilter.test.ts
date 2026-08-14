@@ -40,20 +40,32 @@ describe('filterExercises', () => {
   it('combines query, group and equipment as a three-way AND', () => {
     const res = filterExercises(ALL_EXERCISES, 'press', 'chest', 'barbell')
     expect(res.length).toBeGreaterThan(0)
+    // This `every()` is the actual AND proof: each result satisfies all
+    // three constraints simultaneously, which is only possible if none of
+    // them was silently dropped. (A `toBeLessThanOrEqual` comparison against
+    // a looser call is satisfied by equality too, so it would pass even if a
+    // constraint were ignored entirely — not a genuine proof of ANDing.)
     expect(res.every((e) =>
       e.muscleGroup === 'chest' && e.equipment === 'barbell' && /press/i.test(e.name),
     )).toBe(true)
-    // Dropping any one of the three constraints must not shrink the result —
-    // proving all three are really ANDed rather than one being ignored.
-    expect(filterExercises(ALL_EXERCISES, 'press', 'chest', 'barbell').length)
-      .toBeLessThanOrEqual(filterExercises(ALL_EXERCISES, 'press', 'chest', null).length)
-    expect(filterExercises(ALL_EXERCISES, 'press', 'chest', null).length)
-      .toBeLessThanOrEqual(filterExercises(ALL_EXERCISES, 'press', null, null).length)
   })
 
   it('returns nothing for an impossible muscle-group/equipment combination', () => {
     // Every kettlebell entry in this catalog is fullBody — none is chest.
     expect(filterExercises(ALL_EXERCISES, '', 'chest', 'kettlebell')).toEqual([])
+  })
+
+  it('honours the `all` list scope even with a non-empty query, rather than searching the full catalog', () => {
+    // Neither of these two matches "press" by name, but plenty of exercises
+    // in the full ALL_EXERCISES catalog do. If filterExercises delegated the
+    // query match to something that closes over the full catalog instead of
+    // filtering `all` itself, this would come back with rows from outside
+    // `twoOnly` — exactly the bug this test guards against.
+    const twoOnly = ALL_EXERCISES.filter((e) =>
+      e.id === 'barbell-bench-press' || e.id === 'ab-wheel-rollout')
+    expect(twoOnly).toHaveLength(2)
+    const res = filterExercises(twoOnly, 'press', null)
+    expect(res.every((e) => twoOnly.includes(e))).toBe(true)
   })
 })
 

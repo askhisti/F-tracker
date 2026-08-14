@@ -17,15 +17,29 @@ const fitsViewport = (page: Page) => () =>
 // overflowing their own boxes by 308px and 393px while `fitsViewport` above
 // kept reading 320/320 unchanged. So `fitsViewport` alone cannot see a chip
 // row that has stopped wrapping; it only catches something escaping the
-// fixed sheet entirely (e.g. `.sheet` losing `position: fixed`). This checks
-// each `[role="group"]` chip row directly, which the page-level poll cannot
-// substitute for. Kept alongside `fitsViewport`, not instead of it — that
-// poll still guards page-level regressions outside the sheet.
-const chipRowsFitTheirOwnBox = (page: Page) => () =>
-  page.evaluate(() =>
-    Array.from(document.querySelectorAll<HTMLElement>('[role="group"]'))
-      .every((row) => row.scrollWidth <= row.clientWidth),
-  )
+// fixed sheet entirely (e.g. `.sheet` losing `position: fixed`).
+//
+// An earlier version of this check swept only `[role="group"]` chip rows via
+// `Array.from(...).every(...)`, which returns `true` on an empty array — if
+// `role="group"` were ever dropped (it's presentational, not required) or the
+// selector changed, the check would pass silently on zero elements, the same
+// failure class it exists to catch. It also never covered `.head`, which is
+// where this branch's real 2.09px overflow actually was (the Cancel button,
+// fixed by `.search { min-width: 0 }`), so that fix could regress with every
+// test green. This sweeps every element inside the sheet, not just the chip
+// rows, and returns the element count alongside the verdict so a vacuous
+// empty sweep is itself asserted against. Kept alongside `fitsViewport`, not
+// instead of it — that poll still guards page-level regressions outside the
+// sheet.
+const sheetFitsAt320 = (page: Page) => () =>
+  page.evaluate(() => {
+    const els = document.querySelectorAll<HTMLElement>('[class*="sheet"] *')
+    return {
+      n: els.length,
+      ok: [...els].every((e) => e.scrollWidth <= e.clientWidth
+        && e.getBoundingClientRect().right <= 320.5),
+    }
+  })
 
 /**
  * Precomputes the exact expected row counts from the same catalog + equipment
@@ -101,6 +115,31 @@ test('Recent is hidden with no history and appears after a logged set', async ({
     .locator('[data-testid="recent-option-barbell-bench-press"]')).toHaveCount(1)
 })
 
+test('Recent is visible under "All" but hides once a muscle-group filter is active', async ({ page }) => {
+  // ExercisePicker.tsx hides Recent under ANY query or filter — a deliberate
+  // deviation from spec §5 and the plan text (upheld twice on review), on
+  // the reasoning that Recent's value is proportional to how far away an
+  // item otherwise sits, and a narrowed list already puts it near the top.
+  // That reasoning had no test asserting either half of the behaviour it
+  // depends on, so nothing would catch a refactor silently reverting it.
+  await page.goto('/')
+  await page.getByTestId('start-workout').click()
+  await page.getByTestId('add-exercise').click()
+  await page.getByTestId('exercise-search').fill('bench')
+  await page.getByTestId('exercise-option-barbell-bench-press').click()
+  const row = page.getByTestId('set-row').first()
+  await row.getByTestId('set-weight').fill('100')
+  await row.getByTestId('set-reps').fill('5')
+  await row.getByTestId('complete-set').click()
+
+  await page.getByTestId('add-exercise').click()
+  await expect(page.getByTestId('picker-ready')).toHaveCount(1)
+  await expect(page.getByTestId('picker-recent')).toBeVisible()
+
+  await page.getByTestId('muscle-chip-legs').click()
+  await expect(page.getByTestId('picker-recent')).toHaveCount(0)
+})
+
 test('no horizontal page scroll at 320px with both chip rows present', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   await page.goto('/')
@@ -110,9 +149,11 @@ test('no horizontal page scroll at 320px with both chip rows present', async ({ 
   await expect(page.getByTestId('equipment-chip-all')).toBeVisible()
   await expect.poll(fitsViewport(page)).toBe(true)
   // fitsViewport alone can't see inside `.sheet` (position: fixed) — see the
-  // comment on chipRowsFitTheirOwnBox above. This is the assertion that
-  // actually proves each chip row itself doesn't overflow its own box.
-  await expect.poll(chipRowsFitTheirOwnBox(page)).toBe(true)
+  // comment on sheetFitsAt320 above. Assert the element count first: an
+  // empty sweep would make `ok` vacuously true, which is exactly the failure
+  // class this check exists to catch.
+  await expect.poll(async () => (await sheetFitsAt320(page)()).n).toBeGreaterThan(0)
+  await expect.poll(async () => (await sheetFitsAt320(page)()).ok).toBe(true)
 })
 
 test('an equipment chip narrows the list and combining it with a muscle chip narrows further', async ({ page }) => {

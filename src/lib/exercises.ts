@@ -53,17 +53,23 @@ export function tracksFor(id: string): Tracks {
   return e.tracks
 }
 
-/** Subsequence match so "bnch" finds "Barbell Bench Press". */
-export function searchExercises(query: string): Exercise[] {
+/**
+ * Subsequence match so "bnch" finds "Barbell Bench Press". Exported (not
+ * inlined into `searchExercises` below) so `filterExercises` in
+ * `pickerFilter.ts` can apply the identical matching rule to whatever list
+ * it was handed, rather than only ever being able to search the full
+ * `ALL_EXERCISES` catalog this module closes over.
+ */
+export function nameMatchesQuery(name: string, query: string): boolean {
   const q = query.trim().toLowerCase()
-  if (!q) return [...ALL_EXERCISES]
-  const matches = (name: string) => {
-    const n = name.toLowerCase()
-    let i = 0
-    for (const ch of n) if (ch === q[i]) i++
-    return i === q.length
-  }
-  return ALL_EXERCISES.filter(
-    (e) => e.name.toLowerCase().includes(q) || matches(e.name),
-  )
+  if (!q) return true
+  const n = name.toLowerCase()
+  if (n.includes(q)) return true
+  let i = 0
+  for (const ch of n) if (ch === q[i]) i++
+  return i === q.length
+}
+
+export function searchExercises(query: string): Exercise[] {
+  return ALL_EXERCISES.filter((e) => nameMatchesQuery(e.name, query))
 }

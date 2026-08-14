@@ -26,7 +26,11 @@ test('changing the cycle start date changes what Today says to train', async ({ 
 test('the anchor survives a reload', async ({ page }) => {
   await page.getByTestId('tab-settings').click()
   await page.getByTestId('cycle-start-date').fill('2026-01-02')
-  await expect(page.getByTestId('cycle-today-name')).not.toHaveText('')
+  // Must actually resolve a routine, not just render non-empty text — the
+  // element's other possible state ("No routine scheduled for today.") is
+  // itself non-empty, so `not.toHaveText('')` could never fail here. This
+  // waits for the write to land before the reload below.
+  await expect(page.getByTestId('cycle-today-name')).toContainText('Today:')
 
   await page.reload()
   await page.getByTestId('tab-settings').click()
