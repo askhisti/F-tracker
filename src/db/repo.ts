@@ -32,6 +32,33 @@ export function newId(): string {
 
 const stamp = () => ({ updatedAt: Date.now(), deleted: false })
 
+// --- Settings defaults -------------------------------------------------------
+
+/**
+ * `barWeightKg`/`availablePlates`/`defaultRestSeconds` were added to
+ * `AppSettings` without a Dexie version bump (unindexed fields on the
+ * existing singleton — the same reasoning already verified for
+ * `Workout.routineId`). Every settings row written before today lacks them,
+ * so both `getSettings()` and `getSettingsSnapshot()` default them here, in
+ * one place, rather than trusting every future caller to repeat `?? 20`
+ * etc. The `??` below is live code, not dead defensiveness, even though the
+ * `AppSettings` type claims these fields are always present: Dexie does not
+ * validate stored shape against the TS type, so an old row really does come
+ * back with these `undefined` at runtime.
+ */
+const DEFAULT_BAR_WEIGHT_KG = 20
+const DEFAULT_AVAILABLE_PLATES: number[] = [25, 20, 15, 10, 5, 2.5, 1.25]
+const DEFAULT_REST_SECONDS = 120
+
+function withSettingsDefaults(row: AppSettings): AppSettings {
+  return {
+    ...row,
+    barWeightKg: row.barWeightKg ?? DEFAULT_BAR_WEIGHT_KG,
+    availablePlates: row.availablePlates ?? DEFAULT_AVAILABLE_PLATES,
+    defaultRestSeconds: row.defaultRestSeconds ?? DEFAULT_REST_SECONDS,
+  }
+}
+
 /**
  * Starts a workout. Idempotent AND atomic: if one is already active, returns
  * it rather than creating a second.
@@ -148,12 +175,15 @@ export async function activeWorkoutCount(): Promise<number> {
 export async function getSettings(): Promise<AppSettings> {
   return db.transaction('rw', db.settings, async () => {
     const existing = await db.settings.get(SETTINGS_ID)
-    if (existing) return existing
+    if (existing) return withSettingsDefaults(existing)
 
     const s: AppSettings = {
       id: SETTINGS_ID,
       seededAt: null,
       cycleStartDate: null,
+      barWeightKg: DEFAULT_BAR_WEIGHT_KG,
+      availablePlates: DEFAULT_AVAILABLE_PLATES,
+      defaultRestSeconds: DEFAULT_REST_SECONDS,
       ...stamp(),
     }
     await db.settings.add(s)
@@ -161,9 +191,29 @@ export async function getSettings(): Promise<AppSettings> {
   })
 }
 
+/**
+ * Validates before writing, not after: a stored `barWeightKg: 0` would make
+ * the plate engine (Task 3) divide the whole target across plates and
+ * produce nonsense for every subsequent read, not just this one write. So
+ * this throws rather than clamping or silently ignoring the bad value —
+ * every call site must `catch` it and surface an honest message, matching
+ * this screen's own delete-error pattern.
+ */
 export async function patchSettings(
-  patch: Partial<Pick<AppSettings, 'seededAt' | 'cycleStartDate'>>,
+  patch: Partial<Pick<AppSettings, 'seededAt' | 'cycleStartDate' | 'barWeightKg' | 'availablePlates' | 'defaultRestSeconds'>>,
 ): Promise<void> {
+  if (patch.barWeightKg !== undefined && !(patch.barWeightKg > 0)) {
+    throw new Error('barWeightKg must be greater than 0')
+  }
+  if (patch.defaultRestSeconds !== undefined && !(patch.defaultRestSeconds > 0)) {
+    throw new Error('defaultRestSeconds must be greater than 0')
+  }
+  if (patch.availablePlates !== undefined) {
+    if (patch.availablePlates.length === 0 || patch.availablePlates.some((p) => !(p > 0))) {
+      throw new Error('availablePlates must be a non-empty list of positive numbers')
+    }
+  }
+
   await getSettings()
   await db.settings.update(SETTINGS_ID, { ...patch, updatedAt: Date.now() })
 }
@@ -176,7 +226,8 @@ export async function patchSettings(
  * the cycle isn't anchored yet.
  */
 export async function getSettingsSnapshot(): Promise<AppSettings | undefined> {
-  return db.settings.get(SETTINGS_ID)
+  const row = await db.settings.get(SETTINGS_ID)
+  return row ? withSettingsDefaults(row) : undefined
 }
 
 // --- Routines (Task 6) -----------------------------------------------------

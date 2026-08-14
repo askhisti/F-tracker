@@ -8,7 +8,11 @@
 .search {
   flex: 1; min-width: 0; min-height: 44px; padding: var(--space-3);
   background: var(--bg-sunken); border: 1px solid var(--border); border-radius: var(--radius-s);
-  color: var(--text); font-size: var(--text-m);
+  color: var(--text);
+  /* --text-input (16px), not --text-m (15px): this is the field tapped every
+     time an exercise is added, and iOS Safari zooms any focused input under
+     16px and never zooms back out. */
+  font-size: var(--text-input);
   transition: border-color var(--dur-fast) var(--spring);
 }
 .search::placeholder { color: var(--text-faint); }

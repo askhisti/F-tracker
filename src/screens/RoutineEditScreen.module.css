@@ -40,7 +40,9 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-s);
   color: var(--text);
-  font-size: var(--text-m);
+  /* --text-input (16px), not --text-m (15px): iOS Safari zooms any focused
+     input under 16px and never zooms back out. */
+  font-size: var(--text-input);
   font-family: inherit;
   transition: border-color var(--dur-fast) var(--spring);
 }

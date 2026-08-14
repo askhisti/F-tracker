@@ -71,6 +71,9 @@ export const SETTINGS_ID = 'app'
 export interface AppSettings extends SystemColumns {
   seededAt: number | null        // epoch ms; null = programme never seeded
   cycleStartDate: string | null  // 'YYYY-MM-DD', local date; null = cycle not anchored
+  barWeightKg: number            // the bar the user actually owns; plate maths subtracts it
+  availablePlates: number[]      // kg per plate, descending; what they can actually load
+  defaultRestSeconds: number     // rest timer default when a routine gives no override
 }
 
 export interface RepTarget {

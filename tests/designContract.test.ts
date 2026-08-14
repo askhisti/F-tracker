@@ -220,3 +220,91 @@ describe('data-testid hygiene', () => {
     expect(duplicated.map((d) => d.split(' ')[0])).toEqual(KNOWN_BRANCHED_TESTIDS)
   })
 })
+
+describe('iOS Safari zoom floor — no input/textarea font-size below 16px', () => {
+  // Plan 2c Task 1, closing PLAN2B-COMPLETE.md follow-up 1: iOS Safari zooms
+  // the whole page in when a focused text input is under 16px, and never
+  // zooms back out. `--text-input` (tokens.css) is the 16px floor every such
+  // input must use instead of `--text-m` (15px) or anything smaller. This is
+  // the static half of the guarantee — mirrors this file's own header note
+  // that a layout defect needs both a source scan AND a rendered-geometry
+  // check; there is none of the latter here because font-size, unlike a
+  // spine height, never depends on layout to resolve.
+  const MODULE_CSS_FILES = CSS_FILES.filter((path) => path.endsWith('.module.css'))
+
+  it('scans a non-empty list of *.module.css files', () => {
+    // The lesson this file's own header already states: a scan whose file
+    // list silently goes empty passes vacuously, which is worse than no
+    // test at all — it reads as coverage that was never actually run.
+    expect(MODULE_CSS_FILES.length).toBeGreaterThan(0)
+  })
+
+  /** Comments replaced space-for-space (newlines kept, so reported line
+   *  numbers still point at the right line) — the same trick `codeLines`
+   *  above uses for `.ts`/`.tsx`, needed here too: a CSS comment can contain
+   *  prose mentioning "input" without being a rule at all. */
+  function stripCssComments(text: string): string {
+    return text.replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, ' '))
+  }
+
+  /** Resolves a `font-size` declaration's value to a px number: a bare
+   *  `var(--text-*)` token (looked up in `tokens.css`), a literal `rem`
+   *  (× 16, the un-overridden root font size), or a literal `px`. Returns
+   *  `null` for anything else, which the caller treats as its own failure —
+   *  an unresolvable font-size on an input is exactly the kind of thing this
+   *  scan exists to catch, not to shrug past.
+   */
+  function resolvePx(rawValue: string, tokens: ReadonlyMap<string, string>): number | null {
+    const value = rawValue.trim()
+    const varMatch = value.match(/^var\((--[\w-]+)\)$/)
+    if (varMatch) {
+      const resolved = tokens.get(varMatch[1]!)
+      return resolved === undefined ? null : resolvePx(resolved, tokens)
+    }
+    const remMatch = value.match(/^([\d.]+)rem$/)
+    if (remMatch) return parseFloat(remMatch[1]!) * 16
+    const pxMatch = value.match(/^([\d.]+)px$/)
+    if (pxMatch) return parseFloat(pxMatch[1]!)
+    return null
+  }
+
+  it('never lets an input/textarea/search selector resolve below 16px', () => {
+    const tokensText = readFileSync('src/styles/tokens.css', 'utf-8')
+    const tokens = new Map<string, string>()
+    for (const m of tokensText.matchAll(/(--text-[\w-]+):\s*([^;]+);/g)) {
+      tokens.set(m[1]!, m[2]!.trim())
+    }
+    // Sanity check on the map itself: if tokens.css's own format ever
+    // changes shape, this scan must fail loudly (no tokens resolved) rather
+    // than silently pass every file because every `var(...)` fails to
+    // resolve and gets reported as its own offender by accident, or —
+    // worse — because a bug elsewhere made `tokens` empty by construction.
+    expect(tokens.size).toBeGreaterThan(0)
+
+    const offenders: string[] = []
+    for (const path of MODULE_CSS_FILES) {
+      const text = stripCssComments(readFileSync(path, 'utf-8'))
+      for (const m of text.matchAll(/font-size:\s*([^;]+);/g)) {
+        const declIndex = m.index!
+        const openBrace = text.lastIndexOf('{', declIndex)
+        if (openBrace === -1) continue
+        // The selector immediately enclosing this declaration — not
+        // necessarily the whole rule text back to the top of the file, and
+        // not confused by an outer `@media` wrapper, since that only adds
+        // an earlier `{` that `lastIndexOf` from `declIndex` never reaches.
+        const prevClose = text.lastIndexOf('}', openBrace)
+        const selector = text.slice(prevClose + 1, openBrace).trim()
+        if (!/input|textarea|search/i.test(selector)) continue
+
+        const lineNumber = text.slice(0, declIndex).split(/\r?\n/).length
+        const px = resolvePx(m[1]!, tokens)
+        if (px === null) {
+          offenders.push(`${path}:${lineNumber}: unresolvable font-size "${m[1]!.trim()}" on selector "${selector}"`)
+        } else if (px < 16) {
+          offenders.push(`${path}:${lineNumber}: "${selector}" resolves to ${px}px, below the 16px floor`)
+        }
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+})
