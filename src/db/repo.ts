@@ -5,6 +5,7 @@ import type {
   RoutineKind, SetLog, SystemColumns, Workout,
 } from '../types'
 import { regroupBySection } from '../engines/routineSections'
+import { counts } from '../engines/volume'
 
 let db: FitnessDB = defaultDb
 export function setDb(next: FitnessDB) { db = next }
@@ -143,6 +144,55 @@ export async function listSets(workoutId: string): Promise<SetLog[]> {
   return rows
     .filter((s) => !s.deleted)
     .sort((a, b) => a.exerciseOrder - b.exerciseOrder || a.setIndex - b.setIndex)
+}
+
+/**
+ * The completed working sets of the most recent *other* workout containing
+ * this exercise, in `setIndex` order — the source for both the "last time"
+ * reference and this task's pre-fill (spec §5.1).
+ *
+ * Filtered with `counts()` (src/engines/volume.ts), the exact
+ * completed/non-deleted/non-warm-up predicate `heaviestWeightByExercise`
+ * already reuses — a warm-up must never pre-fill a working set, and an
+ * uncompleted set is not something that happened, so it cannot be "last
+ * time" either.
+ *
+ * "Most recent" is the workout whose own latest `completedAt` (among this
+ * exercise's eligible sets) is greatest — not the workout's `startedAt` or
+ * `endedAt`, and the candidate workout need not itself be finished
+ * (`status === 'completed'`): the interface asks for "the most recent
+ * *other* workout", and nothing here requires it to be closed out, only
+ * that it isn't the CURRENT workout being excluded (`excludeWorkoutId`).
+ * Excluding the current workout is what stops today's second set from
+ * pre-filling off today's first — see this task's own brief for why that
+ * would make the reference circular and meaningless.
+ */
+export async function lastSessionFor(
+  exerciseId: string,
+  excludeWorkoutId: string,
+): Promise<SetLog[]> {
+  const rows = await db.sets.where('exerciseId').equals(exerciseId).toArray()
+  const eligible = rows.filter((s) => counts(s) && s.workoutId !== excludeWorkoutId)
+  if (eligible.length === 0) return []
+
+  const byWorkout = new Map<string, SetLog[]>()
+  for (const s of eligible) {
+    const group = byWorkout.get(s.workoutId)
+    if (group) group.push(s)
+    else byWorkout.set(s.workoutId, [s])
+  }
+
+  let bestWorkoutId: string | null = null
+  let bestCompletedAt = -Infinity
+  for (const [workoutId, group] of byWorkout) {
+    const latest = Math.max(...group.map((s) => s.completedAt ?? 0))
+    if (latest > bestCompletedAt) {
+      bestCompletedAt = latest
+      bestWorkoutId = workoutId
+    }
+  }
+
+  return byWorkout.get(bestWorkoutId!)!.slice().sort((a, b) => a.setIndex - b.setIndex)
 }
 
 /** Test/debug escape hatch — returns soft-deleted rows too. */

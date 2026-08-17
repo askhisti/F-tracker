@@ -1,6 +1,14 @@
 import type { SetLog, Tracks } from '../types'
 
-const counts = (set: SetLog): boolean =>
+/**
+ * A set "counts" toward a session's numbers only if it actually happened
+ * (`completed`), still exists (`!deleted`), and was not a warm-up. Exported
+ * so `lastSessionFor` (src/db/repo.ts) can reuse this exact predicate rather
+ * than writing a fourth variant — see `heaviestWeightByExercise`'s own doc
+ * comment for the disagreement three earlier ad-hoc copies of this filter
+ * already caused between screens.
+ */
+export const counts = (set: SetLog): boolean =>
   set.completed && !set.deleted && set.kind !== 'warmup'
 
 const isTimed = (tracks: Tracks): boolean =>

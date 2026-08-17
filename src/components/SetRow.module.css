@@ -2,6 +2,7 @@
   position: relative;
   overflow: hidden;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-3);
   padding: var(--space-3);
@@ -43,3 +44,15 @@
 .check:disabled { opacity: 0.5; }
 .checkDone { background: var(--success); color: var(--action-text); border-color: var(--success); }
 .checkDone:disabled { opacity: 1; }
+
+/* Chalk, never load-tinted: a reference to a past number is not a live
+   load, so this is plain --text-dim regardless of the row's own LoadSpine
+   tier. `flex: 0 0 100%` forces it onto its own line within the wrapped
+   `.row` flex container without disturbing the fields/button line above,
+   which never individually needs to wrap. */
+.lastTime {
+  flex: 0 0 100%;
+  margin-top: var(--space-1);
+  color: var(--text-dim);
+  font-size: var(--text-s);
+}

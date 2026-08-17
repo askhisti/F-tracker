@@ -6,7 +6,7 @@ import { SetRow } from '../components/SetRow'
 import { useActiveWorkout } from '../hooks/useActiveWorkout'
 import { exerciseById } from '../lib/exercises'
 import type { SetLog } from '../types'
-import { listSets, routineTargetsFor, updateSet } from '../db/repo'
+import { lastSessionFor, listSets, routineTargetsFor, updateSet } from '../db/repo'
 import styles from './WorkoutScreen.module.css'
 
 export function WorkoutScreen({ onFinished }: { onFinished: () => void }) {
@@ -23,6 +23,21 @@ export function WorkoutScreen({ onFinished }: { onFinished: () => void }) {
     [workout?.routineId],
   )
 
+  // The "last time" reference (spec §5.1) for every exercise currently in
+  // this workout, one lookup per exercise rather than per row — also
+  // read-only, so safe inside a useLiveQuery querier for the same reason as
+  // `targets` above. Keyed on the workout id and the exercise-id set (not on
+  // `sets` itself) so a keystroke in an unrelated field doesn't requery.
+  const exerciseIdKey = [...new Set(sets.map((s) => s.exerciseId))].sort().join(',')
+  const lastSessions = useLiveQuery(async () => {
+    const map = new Map<string, SetLog[]>()
+    if (!workout) return map
+    for (const exerciseId of exerciseIdKey ? exerciseIdKey.split(',') : []) {
+      map.set(exerciseId, await lastSessionFor(exerciseId, workout.id))
+    }
+    return map
+  }, [workout?.id, exerciseIdKey])
+
   if (!workout) return null
 
   const orders = [...new Set(sets.map((s) => s.exerciseOrder))].sort((a, b) => a - b)
@@ -30,9 +45,18 @@ export function WorkoutScreen({ onFinished }: { onFinished: () => void }) {
 
   const pick = async (exerciseId: string) => {
     setPicking(false)
+    // Pre-fill (spec §5.1) from the most recent OTHER workout's matching
+    // set — never this workout, which does not exist as history yet for a
+    // brand-new exercise being added right now anyway. The set is still
+    // created `completed: false`: pre-fill is a starting point the user can
+    // overtype or complete as-is, never a claim the set already happened.
+    const last = (await lastSessionFor(exerciseId, workout.id))[0]
     await addExerciseSet({
       workoutId: workout.id, exerciseId, exerciseOrder: nextOrder, setIndex: 0,
-      kind: 'working', weight: null, reps: null, durationSeconds: null,
+      kind: 'working',
+      weight: last?.weight ?? null,
+      reps: last?.reps ?? null,
+      durationSeconds: last?.durationSeconds ?? null,
       completed: false, notes: '',
     })
   }
@@ -90,6 +114,7 @@ export function WorkoutScreen({ onFinished }: { onFinished: () => void }) {
             )
           }
           const target = targets?.get(ex.id)
+          const lastSession = lastSessions?.get(ex.id) ?? []
           return (
             <section key={order} className={styles.block}>
               <h2 className={styles.exName}>{ex.name}</h2>
@@ -108,6 +133,7 @@ export function WorkoutScreen({ onFinished }: { onFinished: () => void }) {
                   key={s.id} index={i} tracks={ex.tracks}
                   weight={s.weight} reps={s.reps} durationSeconds={s.durationSeconds}
                   completed={s.completed}
+                  lastTime={lastSession[i] ?? null}
                   onChange={(patch) => void updateSet(s.id, patch)}
                   onComplete={() => void completeSet(s.id, {})}
                 />

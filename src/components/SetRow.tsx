@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { loadTier } from '../engines/load'
-import { isSetComplete, requiredFields } from '../engines/setShape'
+import { formatLastTime, isSetComplete, requiredFields, type LastTimeValues } from '../engines/setShape'
 import type { Tracks } from '../types'
 import { LoadSpine } from './LoadSpine'
 import styles from './SetRow.module.css'
@@ -12,6 +12,10 @@ interface Props {
   reps: number | null
   durationSeconds: number | null
   completed: boolean
+  /** The matching-index set from `lastSessionFor`, or `null` with no history
+   *  for this row — rendered as the muted "last time" reference beneath the
+   *  row, never as a placeholder. */
+  lastTime: LastTimeValues | null
   onChange: (patch: { weight?: number | null; reps?: number | null; durationSeconds?: number | null }) => void
   onComplete: () => void
 }
@@ -19,6 +23,7 @@ interface Props {
 export function SetRow(p: Props) {
   const rules = requiredFields(p.tracks)
   const num = (v: string) => (v === '' ? null : Number(v))
+  const lastTimeText = formatLastTime(p.lastTime, p.tracks)
 
   // Local echo of the numeric fields, seeded from props. WorkoutScreen's
   // onChange persists straight to the repo via `updateSet` without refreshing
@@ -89,6 +94,10 @@ export function SetRow(p: Props) {
       >
         ✓
       </button>
+
+      {lastTimeText && (
+        <p className={styles.lastTime} data-testid="last-time">{lastTimeText}</p>
+      )}
     </div>
   )
 }
