@@ -527,8 +527,34 @@ export async function recentExerciseIds(limit: number): Promise<string[]> {
 
 /**
  * Starts a workout pre-populated from a routine's exercises: one set row per
- * `targetSets`, per exercise, with every value field `null` (awaiting entry,
- * never pre-filled — that is a later plan).
+ * `targetSets`, per exercise, each pre-filled (spec §5.1) from that
+ * exercise's own `lastSessionFor` history, matched by `setIndex` — row 0
+ * from history's set 0, row 1 from set 1, and so on. This is this app's
+ * primary path into a workout (the user's whole programme runs through
+ * routines, per Task 2's fix-round finding), so leaving every field `null`
+ * here — as an earlier version of this function did — left the "last time"
+ * reference sitting right above an empty box the user had to retype anyway.
+ *
+ * **When last time had fewer sets than this routine prescribes**, the
+ * surplus rows are left empty (`seed` is `undefined` past the history
+ * array's end, and `?? null` takes over) rather than repeating the final
+ * historical value across them — repeating would assert a rep/weight for a
+ * set the user has not actually done at that position, which is exactly the
+ * kind of fabricated history this feature must never produce. This mirrors
+ * the picker flow's own choice (`WorkoutScreen.pick()`), for the same
+ * reason.
+ *
+ * Every row is still created `completed: false` regardless of what the
+ * historical set had — pre-fill is a starting point, never a claim the set
+ * already happened.
+ *
+ * `lastSessionFor` is called HERE, inside this transaction, rather than
+ * before it (reading the history, then passing values in): `db.sets` is
+ * already one of this transaction's tables, so the call joins the ambient
+ * transaction via Dexie's zone tracking instead of opening a second one —
+ * and reading inside the transaction (not before it starts) is what closes
+ * the race a concurrent write to `sets` could otherwise open between the
+ * read and this transaction's own inserts.
  *
  * `exerciseOrder` is the exercise's ARRAY INDEX in what `listRoutineExercises`
  * returns, deliberately not its stored `sortOrder` — see that function's own
@@ -566,7 +592,9 @@ export async function startWorkoutFromRoutine(routine: Routine): Promise<Workout
     await db.workouts.add(w)
 
     for (const [exerciseOrder, ex] of exercises.entries()) {
+      const history = await lastSessionFor(ex.exerciseId, w.id)
       for (let setIndex = 0; setIndex < ex.targetSets; setIndex++) {
+        const seed = history[setIndex]
         const s: SetLog = {
           id: newId(),
           workoutId: w.id,
@@ -574,9 +602,9 @@ export async function startWorkoutFromRoutine(routine: Routine): Promise<Workout
           exerciseOrder,
           setIndex,
           kind: 'working',
-          weight: null,
-          reps: null,
-          durationSeconds: null,
+          weight: seed?.weight ?? null,
+          reps: seed?.reps ?? null,
+          durationSeconds: seed?.durationSeconds ?? null,
           completed: false,
           completedAt: null,
           notes: '',

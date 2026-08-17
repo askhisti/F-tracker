@@ -91,3 +91,43 @@ test('a timed exercise pre-fills its duration and shows the last-time reference 
   await expect(second.getByTestId('last-time')).toHaveText('Last time 60s')
   await expect(second.getByTestId('complete-set')).toBeEnabled()
 })
+
+test('the real journey: starting the same routine a second time pre-fills every row from the last session, matched by set index', async ({ page }) => {
+  // Fresh seed resolves to Lower A (cycleDay 1) with no further setup — see
+  // e2e/today.spec.ts's own comment on this. Its first exercise, Back Squat,
+  // is exerciseOrder 0 with targetSets 4 (e2e/today.spec.ts:155-179).
+  test.setTimeout(45_000)
+  await page.getByTestId('start-routine').click()
+
+  // Lower A: 4+3+3+3+3+3+3+3+3 = 28 target sets across 9 exercises — settle
+  // to the full count before indexing Back Squat's rows with .nth().
+  await expect(page.getByTestId('set-row')).toHaveCount(28)
+
+  const weights = ['100', '102.5', '105', '107.5']
+  const reps = ['5', '5', '3', '3']
+  for (let i = 0; i < 4; i++) {
+    const row = page.getByTestId('set-row').nth(i)
+    await row.getByTestId('set-weight').fill(weights[i]!)
+    await row.getByTestId('set-reps').fill(reps[i]!)
+    await row.getByTestId('complete-set').click()
+    await expect(row.getByTestId('complete-set')).toBeDisabled()
+  }
+
+  await page.getByTestId('finish-workout').click()
+  await expect(page.getByTestId('session-item')).toHaveCount(1)
+
+  // The real user journey this fix targets: tap Start Lower A again.
+  await page.getByTestId('start-routine').click()
+  await expect(page.getByTestId('set-row')).toHaveCount(28)
+
+  for (let i = 0; i < 4; i++) {
+    const row = page.getByTestId('set-row').nth(i)
+    await expect(row.getByTestId('set-weight')).toHaveValue(weights[i]!)
+    await expect(row.getByTestId('set-reps')).toHaveValue(reps[i]!)
+    await expect(row.getByTestId('last-time')).toHaveText(`Last time ${weights[i]} kg × ${reps[i]}`)
+    // Still a starting point, not a claim it happened: every pre-filled row
+    // stays uncompleted and editable, not locked.
+    await expect(row.getByTestId('set-weight')).toBeEnabled()
+    await expect(row.getByTestId('complete-set')).toBeEnabled()
+  }
+})

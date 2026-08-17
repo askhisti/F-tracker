@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { FitnessDB } from '../src/db/schema'
 import {
-  setDb, listSets, saveRoutine, getRoutine,
+  setDb, listSets, saveRoutine, getRoutine, updateSet, finishWorkout,
   startWorkoutFromRoutine, listDailyActions, listDailyActionLogsForDate, toggleDailyAction,
   type RoutineExerciseInput,
 } from '../src/db/repo'
@@ -171,6 +171,53 @@ describe('startWorkoutFromRoutine', () => {
     const routine = (await getRoutine(id))!
     const workout = await startWorkoutFromRoutine(routine)
     expect(await listSets(workout.id)).toHaveLength(0)
+  })
+})
+
+describe('startWorkoutFromRoutine — pre-fill (Plan 2c Task 2, fix round 1)', () => {
+  it("pre-fills each row from the exercise's last session, matched by set index", async () => {
+    const routineId = await saveRoutine(null, trainingFields, [
+      exerciseInput({ exerciseId: 'barbell-bench-press', targetSets: 2 }),
+    ])
+    const routine = (await getRoutine(routineId))!
+
+    // A finished session to pre-fill from.
+    const first = await startWorkoutFromRoutine(routine)
+    const firstSets = (await listSets(first.id)).sort((a, b) => a.setIndex - b.setIndex)
+    await updateSet(firstSets[0]!.id, { weight: 100, reps: 5, completed: true, completedAt: 1000 })
+    await updateSet(firstSets[1]!.id, { weight: 100, reps: 4, completed: true, completedAt: 1100 })
+    await finishWorkout(first.id)
+
+    const second = await startWorkoutFromRoutine(routine)
+    const secondSets = (await listSets(second.id)).sort((a, b) => a.setIndex - b.setIndex)
+    expect(secondSets.map((s) => [s.weight, s.reps])).toEqual([[100, 5], [100, 4]])
+
+    // Pre-fill is a starting point, never a claim the set already happened —
+    // every new row stays uncompleted regardless of what the historical set was.
+    expect(secondSets.every((s) => s.completed === false)).toBe(true)
+    expect(secondSets.every((s) => s.completedAt === null)).toBe(true)
+  })
+
+  it('leaves surplus rows empty when the last session had fewer sets than the routine now prescribes, rather than repeating the final value', async () => {
+    const routineId = await saveRoutine(null, trainingFields, [
+      exerciseInput({ exerciseId: 'barbell-bench-press', targetSets: 4 }),
+    ])
+    const routine = (await getRoutine(routineId))!
+
+    // Only the first 2 of the 4 pre-populated rows are ever logged — the
+    // other 2 are left exactly as pre-populated: null and uncompleted.
+    const first = await startWorkoutFromRoutine(routine)
+    const firstSets = (await listSets(first.id)).sort((a, b) => a.setIndex - b.setIndex)
+    await updateSet(firstSets[0]!.id, { weight: 80, reps: 8, completed: true, completedAt: 1000 })
+    await updateSet(firstSets[1]!.id, { weight: 80, reps: 7, completed: true, completedAt: 1100 })
+    await finishWorkout(first.id)
+
+    const second = await startWorkoutFromRoutine(routine)
+    const secondSets = (await listSets(second.id)).sort((a, b) => a.setIndex - b.setIndex)
+    expect(secondSets.map((s) => [s.weight, s.reps])).toEqual([
+      [80, 8], [80, 7], [null, null], [null, null],
+    ])
+    expect(secondSets.every((s) => s.completed === false)).toBe(true)
   })
 })
 
