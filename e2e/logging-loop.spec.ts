@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   // empty — no manual wipe needed. Do NOT add
   // `indexedDB.deleteDatabase()` here: it returns a request rather than a
   // promise, so it cannot be awaited and races the navigation.
-  await page.goto('/')
+  await page.goto('./')
 })
 
 test('logs a barbell lift and a timed hold, then persists across reload', async ({ page }) => {
@@ -87,7 +87,7 @@ test('works in an insecure context, where crypto.randomUUID is unavailable', asy
       value: undefined, configurable: true, writable: true,
     })
   })
-  await page.goto('/')
+  await page.goto('./')
   await page.getByTestId('start-workout').click()
   await expect(page.getByTestId('add-exercise')).toBeVisible()
 

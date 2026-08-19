@@ -4,7 +4,7 @@ test.beforeEach(async ({ page }) => {
   // Fresh IndexedDB per test (new browser context) — Task 4's seeder runs
   // on this very first load, so every test starts with the six-routine
   // programme already present.
-  await page.goto('/')
+  await page.goto('./')
   await page.getByTestId('tab-routines').click()
   await expect(page.getByTestId('routines-screen')).toBeVisible()
 })

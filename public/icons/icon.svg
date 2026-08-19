@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Fitness Tracker">
+  <!-- App icon. Design contract: cool-iron ground, chalk bar, and competition
+       plate colours as the only colour in the app. A loaded bar, seen front on.
+       Two plates a side, not three: at a 60 px home-screen size a third plate
+       turns the silhouette into stripes and it stops reading as a barbell.
+       The bar is deliberately heavy (64 px) — at a thinner weight it drops out
+       at small sizes and the plates read as four unconnected bars. -->
+  <rect width="1024" height="1024" fill="#0E1014"/>
+  <g id="barbell">
+    <!-- one chalk bar, sleeve to sleeve; the 128 px of bare bar between the
+         inner plates is the grip, and it is what makes the mark read as a
+         *loaded* bar rather than an abstract symbol -->
+    <rect x="144" y="480" width="736" height="64" rx="32" fill="#F2F4F7"/>
+    <!-- 25 kg red: innermost and tallest, where it sits on a real bar -->
+    <rect x="372" y="222" width="76" height="580" rx="18" fill="#D42B3E"/>
+    <rect x="576" y="222" width="76" height="580" rx="18" fill="#D42B3E"/>
+    <!-- 20 kg blue: outboard and shorter -->
+    <rect x="280" y="316" width="60" height="392" rx="16" fill="#2C6FD1"/>
+    <rect x="684" y="316" width="60" height="392" rx="16" fill="#2C6FD1"/>
+  </g>
+</svg>

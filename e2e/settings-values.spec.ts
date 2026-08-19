@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   await page.getByTestId('tab-settings').click()
   await expect(page.getByTestId('settings-screen')).toBeVisible()
 })

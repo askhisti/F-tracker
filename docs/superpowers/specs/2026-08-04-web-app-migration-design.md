@@ -75,9 +75,9 @@ Not required: multi-user sharing. This is a single-user app, which removes multi
                              ▼
               ┌──────────────────────────────┐
               │  Google Sheet                │
-              │  1qGXvzjWZGvrLI6UnlyX_       │
-              │  BUMTZv82HTkLyjxkJXiUxqg     │
-              │  (anupkhisti96@gmail.com)    │
+              │  <SHEET_ID>                  │
+              │  (in .env.local, untracked)  │
+              │  (<your-google-account>)     │
               └──────────────────────────────┘
 ```
 

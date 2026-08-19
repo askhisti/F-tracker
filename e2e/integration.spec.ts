@@ -233,7 +233,7 @@ const fitsViewport = (page: Page) => () =>
 
 test.beforeEach(async ({ page }) => {
   // Fresh context per test, so Task 4's seeder runs on this first load.
-  await page.goto('/')
+  await page.goto('./')
 })
 
 // ---------------------------------------------------------------------------

@@ -61,7 +61,7 @@ test.beforeEach(async ({ page }) => {
   // empty — no manual wipe needed. Do NOT add
   // `indexedDB.deleteDatabase()` here: it returns a request rather than a
   // promise, so it cannot be awaited and races the navigation.
-  await page.goto('/')
+  await page.goto('./')
 })
 
 test('shows the whole catalog with no 60-item cap', async ({ page }) => {
@@ -70,7 +70,7 @@ test('shows the whole catalog with no 60-item cap', async ({ page }) => {
   // per-test headroom rather than raising the global, so contention
   // elsewhere in the suite stays visible.
   test.setTimeout(45_000)
-  await page.goto('/')
+  await page.goto('./')
   await page.getByTestId('start-workout').click()
   await page.getByTestId('add-exercise').click()
   await expect(page.getByTestId('muscle-chip-all')).toBeVisible()
@@ -78,7 +78,7 @@ test('shows the whole catalog with no 60-item cap', async ({ page }) => {
 })
 
 test('a muscle chip narrows the list and only that chip reads selected', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   await page.getByTestId('start-workout').click()
   await page.getByTestId('add-exercise').click()
   await page.getByTestId('muscle-chip-legs').click()
@@ -94,7 +94,7 @@ test('Recent is hidden with no history and appears after a logged set', async ({
   // near the 20s global line. Own per-test headroom rather than raising the
   // global, so contention elsewhere in the suite stays visible.
   test.setTimeout(45_000)
-  await page.goto('/')
+  await page.goto('./')
   await page.getByTestId('start-workout').click()
   await page.getByTestId('add-exercise').click()
   // The catalog list is built straight from the static ALL_EXERCISES
@@ -131,7 +131,7 @@ test('Recent is visible under "All" but hides once a muscle-group filter is acti
   // item otherwise sits, and a narrowed list already puts it near the top.
   // That reasoning had no test asserting either half of the behaviour it
   // depends on, so nothing would catch a refactor silently reverting it.
-  await page.goto('/')
+  await page.goto('./')
   await page.getByTestId('start-workout').click()
   await page.getByTestId('add-exercise').click()
   await page.getByTestId('exercise-search').fill('bench')
@@ -151,7 +151,7 @@ test('Recent is visible under "All" but hides once a muscle-group filter is acti
 
 test('no horizontal page scroll at 320px with both chip rows present', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
-  await page.goto('/')
+  await page.goto('./')
   await page.getByTestId('start-workout').click()
   await page.getByTestId('add-exercise').click()
   await expect(page.getByTestId('muscle-chip-all')).toBeVisible()
@@ -166,7 +166,7 @@ test('no horizontal page scroll at 320px with both chip rows present', async ({ 
 })
 
 test('an equipment chip narrows the list and combining it with a muscle chip narrows further', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./')
   await page.getByTestId('start-workout').click()
   await page.getByTestId('add-exercise').click()
 

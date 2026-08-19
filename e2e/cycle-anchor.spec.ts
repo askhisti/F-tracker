@@ -4,7 +4,7 @@ test.beforeEach(async ({ page }) => {
   // Fresh IndexedDB per test — the seeder runs on this very first load and
   // anchors cycleStartDate to today, so "today" always resolves to cycleDay
   // 1 (Lower A) with no further setup.
-  await page.goto('/')
+  await page.goto('./')
 })
 
 test('changing the cycle start date changes what Today says to train', async ({ page }) => {

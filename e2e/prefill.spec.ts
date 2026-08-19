@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 test.beforeEach(async ({ page }) => {
   // Fresh browser context per test, so IndexedDB starts empty — no manual
   // wipe needed (see e2e/logging-loop.spec.ts's own comment on this).
-  await page.goto('/')
+  await page.goto('./')
 })
 
 test('pre-fills a set from the last completed session and shows the "last time" reference, leaving it uncompleted', async ({ page }) => {

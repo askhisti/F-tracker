@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   // empty — no manual wipe needed. Do NOT add
   // `indexedDB.deleteDatabase()` here: it returns a request rather than a
   // promise, so it cannot be awaited and races the navigation.
-  await page.goto('/')
+  await page.goto('./')
 })
 
 const SECONDARY_TABS = [
@@ -82,7 +82,7 @@ test('every screen renders on an empty database without crashing', async ({ page
   await expect(page.getByTestId('routines-screen')).toBeVisible()
   // The database is not actually empty by the time this renders: Task 4's
   // seeder inserts the user's six-routine programme on first run, before
-  // this test's very first `page.goto('/')`. So the routines screen shows
+  // this test's very first `page.goto('./')`. So the routines screen shows
   // the seeded programme rather than the old static empty state — see the
   // Task 6 brief's F0 ruling. `toHaveCount` auto-waits.
   await expect(page.getByTestId('routine-item')).toHaveCount(6)

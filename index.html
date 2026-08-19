@@ -4,6 +4,31 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Fitness Tracker</title>
+    <meta name="description" content="Personal gym training log. Works offline; data stays on this device." />
+
+    <!-- Installed-app behaviour. `mobile-web-app-capable` is the standard name;
+         the `apple-` one is still required by older iOS Safari, so both stay. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- black-translucent lets the app paint under the status bar, which is
+         correct here only because the layout already insets for it:
+         AppShell.module.css pads by safe-area-inset-top and the tab bar pads by
+         safe-area-inset-bottom. Changing either would strand content under the
+         clock. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Fitness" />
+
+    <!-- Both theme-colors are declared because the design system is dark-first
+         with a light variant behind prefers-color-scheme (tokens.css). A single
+         dark value would leave a black browser chrome above a white app. -->
+    <meta name="theme-color" content="#0E1014" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+
+    <!-- iOS reads apple-touch-icon rather than the web manifest's icons, so
+         this link is what actually produces the home-screen icon. -->
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   </head>
   <body>
     <div id="root"></div>

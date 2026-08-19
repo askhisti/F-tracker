@@ -1,0 +1,61 @@
+# Builds the PWA and publishes it to GitHub Pages on every push to main.
+#
+# The unit suite gates the deploy, and `npm run build` runs `tsc --noEmit`
+# first, so a type error or a broken business rule fails here rather than
+# reaching the phone. The Playwright suite is deliberately NOT in this path: it
+# needs a browser download that roughly triples the job time, and the point of
+# this pipeline is that a fix reaches the gym quickly. Run it locally.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Required by actions/deploy-pages: `pages: write` to publish and `id-token:
+# write` for the OIDC token it exchanges for deploy credentials.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never let two deploys race; the newest push is the one worth publishing.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Vite 7 requires Node 20.19+ or 22+.
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      # 273 unit tests. vite.config.ts pins TZ=Europe/Berlin, so the
+      # DST-crossing cycle assertions stay meaningful on a UTC runner.
+      - run: npm test
+
+      - run: npm run build
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

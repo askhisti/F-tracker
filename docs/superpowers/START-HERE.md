@@ -24,7 +24,7 @@ A personal gym training log for one user (Anup), migrating **off** an unbuildabl
 
 **Architecture:** static PWA (Vite + React 19 + TypeScript), Dexie/IndexedDB as the source of truth on each device, a small Apps Script Web App bound to a Google Sheet for sync. The Sheet is a readable mirror, not the database.
 
-**Config:** Google account `anupkhisti96@gmail.com` (personal, deliberately not the work account — Workspace admins often block Apps Script). Sheet ID `1qGXvzjWZGvrLI6UnlyX_BUMTZv82HTkLyjxkJXiUxqg`. **No Google access from these sessions** — the connectors are unauthorised, so anything touching the Sheet must be code the user runs.
+**Config:** Google account `<your-google-account>` (a personal account, deliberately not the work one — Workspace admins often block Apps Script). Sheet ID `<SHEET_ID>`. **Both real values live in `.env.local`, which is gitignored — never commit them, this repo is public.** **No Google access from these sessions** — the connectors are unauthorised, so anything touching the Sheet must be code the user runs.
 
 ## 2. Run it
 

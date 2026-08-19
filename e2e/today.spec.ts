@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
   // Fresh IndexedDB per test — Task 4's seeder runs on this very first load,
   // and it anchors `cycleStartDate` to today, so "today" always resolves to
   // cycleDay 1 (Lower A) on a freshly seeded database with no further setup.
-  await page.goto('/')
+  await page.goto('./')
 })
 
 /**
