@@ -9,8 +9,21 @@
 // the network, and reloads. A pass means a phone in a basement gym still opens
 // the app; a fail means it shows a browser error page.
 import { chromium } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 
-const URL = process.env.PREVIEW_URL ?? 'http://localhost:4173/fitness-tracker/'
+// Read the base path out of the build rather than repeating it here. It has to
+// match the GitHub Pages repository name, and a second hardcoded copy would
+// drift the moment the repo is renamed — which is exactly how this check would
+// start "failing" for a reason that has nothing to do with offline support.
+const basePath = (() => {
+  try {
+    return JSON.parse(readFileSync('dist/manifest.webmanifest', 'utf8')).scope
+  } catch {
+    throw new Error('dist/manifest.webmanifest not found — run `npm run build` first')
+  }
+})()
+
+const URL = process.env.PREVIEW_URL ?? `http://localhost:4173${basePath}`
 
 const browser = await chromium.launch()
 const context = await browser.newContext()

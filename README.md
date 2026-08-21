@@ -3,7 +3,7 @@
 A personal gym training log. Single user, local-first, installable to an iPhone
 home screen and fully usable with no network.
 
-**Live:** https://askhisti.github.io/fitness-tracker/
+**Live:** https://askhisti.github.io/F-tracker/
 
 ## Using it on a phone
 
@@ -31,7 +31,7 @@ site collects none.
 
 ```
 npm install
-npm run dev          # http://localhost:5173/fitness-tracker/
+npm run dev          # http://localhost:5173/F-tracker/
 npm run dev -- --host   # open the printed LAN address on a phone
 npm test             # 294 unit tests (vitest)
 npm run test:e2e     # 82 browser flows (Playwright, chromium)
@@ -46,7 +46,7 @@ npm run preview          # then, in another shell:
 npm run verify:offline   # proves the built PWA loads with the network cut
 ```
 
-The dev server runs under the same `/fitness-tracker/` base path as production,
+The dev server runs under the same `/F-tracker/` base path as production,
 so a base-path bug cannot hide until after deploy. That is also why the
 Playwright specs navigate to `./` rather than `/`.
 

@@ -21,7 +21,7 @@ process.env.TZ = 'Europe/Berlin'
 // the deployed site have the same shape and a base-path bug cannot hide
 // until after deploy — which is why the Playwright baseURL carries it and the
 // specs navigate to './' rather than '/'.
-const BASE = '/fitness-tracker/'
+const BASE = '/F-tracker/'
 
 export default defineConfig({
   base: BASE,
